@@ -1,0 +1,21 @@
+services:
+  hurka-tlacic:
+    build: .
+    ports:
+      - '127.0.0.1:8080:8080'
+    devices:
+      - /dev/usb/lp0:/dev/usb/lp0:rw
+    group_add:
+      - '${PRINTER_GID:-7}'
+    volumes:
+      - ./config/printers.yaml:/app/config/printers.yaml:ro
+      - ./data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+    restart: unless-stopped
