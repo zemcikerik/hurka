@@ -1,0 +1,37 @@
+{
+  "name": "hurka-uniforma",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What the Hurka web apps have in common: design system, spooler API client and connection handling",
+  "type": "module",
+  "exports": {
+    "./mount": "./src/mount.ts",
+    "./lib/*": "./src/lib/*.ts",
+    "./state/*": "./src/state/*.svelte.ts",
+    "./components/*": "./src/components/*.svelte",
+    "./styles/*": "./src/styles/*"
+  },
+  "scripts": {
+    "typecheck": "svelte-check --tsconfig tsconfig.app.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/gajraj-one": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@lucide/svelte": "^1.96.0",
+    "bootstrap": "^5.3.9",
+    "eventsource-parser": "^4.1.3",
+    "valibot": "^1.6.0"
+  },
+  "peerDependencies": {
+    "svelte": "^5.63.0"
+  },
+  "devDependencies": {
+    "@types/bootstrap": "^5.2.10",
+    "hurka-skrinka": "*",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "~7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
+  }
+}

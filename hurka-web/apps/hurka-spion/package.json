@@ -1,0 +1,30 @@
+{
+  "name": "hurka-spion",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hurka Spion: watch the Hurka spooler's printers and queues, and edit its YAML configuration",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "npm run typecheck && npm run bundle",
+    "bundle": "vp build",
+    "preview": "vp preview",
+    "typecheck": "svelte-check --tsconfig tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.96.0",
+    "hurka-uniforma": "*",
+    "svelte": "^5.63.0",
+    "valibot": "^1.6.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "hurka-skrinka": "*",
+    "sass": "^1.109.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "~7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
+  }
+}

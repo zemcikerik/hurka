@@ -1,0 +1,48 @@
+@use 'theme';
+
+.hk-panel {
+  padding: 1.25rem;
+  background: var(--bs-tertiary-bg);
+}
+
+.hk-dot {
+  display: inline-block;
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.4rem;
+  background: currentColor;
+
+  &.is-active {
+    animation: hk-pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes hk-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.hk-facts {
+  dt {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+  }
+  dd {
+    margin: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+.hk-drop {
+  border: 2px dashed var(--bs-secondary-color);
+
+  &.is-over {
+    border-color: var(--bs-link-color);
+    background: var(--bs-body-bg);
+  }
+  label {
+    cursor: pointer;
+  }
+}

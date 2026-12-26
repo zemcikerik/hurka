@@ -1,0 +1,11 @@
+port: 8080
+
+printers:
+  # virtual printer, its output is appended to hurka-tlacic/data/counter.bin
+  - id: counter
+    device: capture
+    characters_per_line: 32
+    dots_per_line: 384
+    feed_lines: 3
+    initialize: false
+    cash_drawer: false

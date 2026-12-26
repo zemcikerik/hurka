@@ -8,6 +8,14 @@ Húrka Tlačič is a small HTTP print server for ESC/POS receipt printers on Lin
 
 ### Docker Compose
 
+To use the published image, replace `build: .` in `compose.yaml` with:
+
+```yaml
+image: ghcr.io/zemcikerik/hurka-tlacic
+```
+
+Otherwise, the image is built from source. Start it with:
+
 ```sh
 # group that owns the printer device (default: 7)
 export PRINTER_GID=$(stat -c %g /dev/usb/lp0)
@@ -16,7 +24,7 @@ docker compose up --build -d
 
 This uses `config/printers.yaml`, passes through `/dev/usb/lp0`, publishes the API on `127.0.0.1:8080`, and keeps the queue in the `data` folder.
 
-The container runs as user 10001, so create the folder first with `mkdir -p data && sudo chown 10001:10001 data`.
+The container runs as user 10001, so make it the owner of the folder first with `sudo chown 10001:10001 data`.
 
 ### From source
 

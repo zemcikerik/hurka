@@ -1,0 +1,4 @@
+{
+  "extends": "hurka-skrinka/tsconfig.node.json",
+  "include": ["vite.config.ts"]
+}

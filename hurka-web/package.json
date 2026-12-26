@@ -1,0 +1,31 @@
+{
+  "name": "hurka-web",
+  "private": true,
+  "description": "Monorepo of the Hurka web apps and the packages they share",
+  "type": "module",
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "vp run -r --parallel --log labeled dev",
+    "build": "vp run -r --cache build",
+    "bundle": "vp run -r --cache bundle",
+    "lint": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp lint",
+    "typecheck": "vp run -r --cache typecheck",
+    "check": "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check && vp run typecheck && vp run bundle",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check"
+  },
+  "devDependencies": {
+    "hurka-skrinka": "*",
+    "vite-plus": "1.12.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
+  }
+}

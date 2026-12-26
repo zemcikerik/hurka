@@ -1,0 +1,90 @@
+@use 'sass:map';
+
+$hk-stripes: (
+  'red': #e82333,
+  'magenta': #ec09d5,
+  'yellow': #f7ea06,
+  'green': #10a466,
+  'blue': #118bee,
+  'violet': #8e85da,
+);
+$hk-paper: #fcfcf9;
+$hk-ink: #171b18;
+
+$hk-shadow: 0.25rem 0.25rem 0 #000;
+
+$-red: map.get($hk-stripes, 'red');
+$-yellow: map.get($hk-stripes, 'yellow');
+$-blue: map.get($hk-stripes, 'blue');
+$-panel: var(--bs-tertiary-bg);
+
+$-thumb: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><rect x='-3' y='-3' width='6' height='6' fill='#7c887e'/></svg>");
+$-thumb-on: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><rect x='-3' y='-3' width='6' height='6' fill='#fff'/></svg>");
+
+@forward 'bootstrap/scss/bootstrap' with (
+  $primary: $-red,
+  $secondary: #4a544c,
+  $success: map.get($hk-stripes, 'green'),
+  $warning: $-yellow,
+  $danger: $-red,
+  $info: $-blue,
+  $min-contrast-ratio: 4,
+  $success-text-emphasis: #0a6b42,
+
+  $body-bg: #d5dfd5,
+  $body-color: $hk-ink,
+  $body-secondary-color: #4a544b,
+  $body-secondary-bg: #bfcbc0,
+  $body-tertiary-bg: #f7f9f5,
+  $border-color: #aab8ac,
+  $body-bg-dark: #232925,
+  $body-color-dark: #eef2ec,
+  $body-secondary-color-dark: #aab6ab,
+  $body-secondary-bg-dark: #465047,
+  $body-tertiary-bg-dark: #303831,
+  $border-color-dark: #566258,
+
+  $font-family-sans-serif: (
+    'Archivo Variable',
+    system-ui,
+    sans-serif,
+  ),
+  $font-family-monospace: (
+    'IBM Plex Mono',
+    ui-monospace,
+    monospace,
+  ),
+  $headings-font-weight: 800,
+  $display-font-weight: 850,
+
+  $enable-rounded: false,
+  $input-btn-border-width: 2px,
+  $focus-ring-color: rgba($-blue, 0.4),
+  $input-focus-border-color: $-blue,
+  $btn-font-weight: 650,
+  $form-label-font-size: 0.875rem,
+  $form-label-font-weight: 650,
+  $form-switch-bg-image: $-thumb,
+  $form-switch-bg-image-dark: $-thumb,
+  $form-switch-focus-bg-image: $-thumb,
+  $form-switch-checked-bg-image: $-thumb-on,
+
+  $nav-link-color: var(--bs-body-color),
+  $nav-link-hover-color: var(--bs-body-color),
+  $nav-tabs-border-width: 0,
+  $nav-tabs-link-active-bg: $-panel,
+
+  $modal-content-bg: $-panel,
+  $modal-content-border-width: 0,
+  $toast-max-width: 380px,
+  $toast-background-color: $-panel,
+  $toast-header-background-color: transparent,
+  $toast-border-width: 0,
+  $toast-box-shadow: $hk-shadow,
+  $table-bg: $-panel,
+
+  $link-color: #b01020,
+  $code-color: #b01020,
+  $link-color-dark: $-yellow,
+  $code-color-dark: $-yellow
+);

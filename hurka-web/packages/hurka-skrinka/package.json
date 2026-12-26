@@ -1,0 +1,30 @@
+{
+  "name": "hurka-skrinka",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared Oxlint, TypeScript, Svelte and Vite setup of the Hurka web packages",
+  "type": "module",
+  "exports": {
+    "./lint": "./lint.js",
+    "./svelte": "./svelte.js",
+    "./vite": "./vite.js",
+    "./tsconfig.app.json": "./tsconfig.app.json",
+    "./tsconfig.node.json": "./tsconfig.node.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0"
+  },
+  "peerDependencies": {
+    "vite-plus": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "~7.1.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0"
+  }
+}

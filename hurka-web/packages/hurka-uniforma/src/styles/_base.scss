@@ -1,0 +1,40 @@
+@use 'theme';
+
+:root {
+  @each $name, $color in theme.$hk-stripes {
+    --hk-#{$name}: #{$color};
+  }
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+.display-6 {
+  font-stretch: 125%;
+}
+
+.btn-primary {
+  box-shadow: theme.$hk-shadow;
+
+  &:active {
+    box-shadow: none;
+    translate: 0.25rem 0.25rem;
+  }
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--bs-danger-text-emphasis);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: var(--bs-body-color);
+  --bs-btn-disabled-color: var(--bs-body-color);
+  --bs-btn-disabled-border-color: var(--bs-body-color);
+  @each $state in (hover, active) {
+    --bs-btn-#{$state}-color: var(--bs-body-bg);
+    --bs-btn-#{$state}-bg: var(--bs-body-color);
+    --bs-btn-#{$state}-border-color: var(--bs-body-color);
+  }
+}

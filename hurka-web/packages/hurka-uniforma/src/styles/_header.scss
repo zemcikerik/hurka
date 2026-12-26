@@ -1,0 +1,44 @@
+@use 'theme';
+
+.hk-header {
+  $stops: ();
+  $from: 0;
+  @each $name,
+    $to
+      in (
+        'red': 21.7%,
+        'magenta': 37.8%,
+        'yellow': 54.5%,
+        'green': 67%,
+        'blue': 82.8%,
+        'violet': 100%
+      )
+  {
+    $stops: append($stops, var(--hk-#{$name}) $from $to, comma);
+    $from: $to;
+  }
+  background: linear-gradient(90deg, $stops);
+
+  // Black on the stripe, like everyone on the poster.
+  img {
+    height: clamp(3.5rem, 8vw, 5.5rem);
+    margin-top: 0.75rem;
+    filter: grayscale(1) brightness(1.5);
+    mix-blend-mode: multiply;
+  }
+  .btn {
+    min-width: 2.5rem;
+  }
+}
+
+.hk-wordmark {
+  font-family: 'Gajraj One', sans-serif;
+  font-size: clamp(1.05rem, 4vw, 2.75rem);
+  text-transform: uppercase;
+  color: #fff;
+  -webkit-text-stroke: 0.07em #000;
+  paint-order: stroke fill;
+  text-shadow:
+    0.03em 0.06em 0 #000,
+    0.06em 0.12em 0 #000;
+}
