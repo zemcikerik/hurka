@@ -46,6 +46,8 @@ Shows the state, settings, queue and finished jobs of each printer. Changes appe
 | Cancel a job       | A job that is being printed is stopped, some of it may already be on paper.  |
 | Edit configuration | Go to the printer in the configuration editor.                               |
 
+Feeding paper and opening the drawer use an `Idempotency-Key`. If the response is lost, pressing the button again reuses the key, so the action is not repeated. This lasts until the page is reloaded.
+
 ## Configuration
 
 Tlačič reads its configuration file only at startup and does not provide it through the API. Špión therefore edits a copy:

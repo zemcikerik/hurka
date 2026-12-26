@@ -52,6 +52,8 @@ Imports are written without the file extension, such as `hurka-uniforma/state/sp
 | `lib/prefs`      | Theme and other preferences in local storage            |
 | `lib/util`       | Formatting, Base64 and error messages                   |
 
+In the API client, `submitText`, `submitRaw`, `feed` and `openDrawer` accept an [`idempotencyKey`](../../../hurka-tlacic/README.md#idempotency) option.
+
 ### State
 
 | Import                        | Description                                                                         |

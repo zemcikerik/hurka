@@ -324,7 +324,7 @@ Keys are kept for at least 24 hours after the job finishes.
 
 ### Controls
 
-Feed and drawer requests are queued as jobs and return the same response as printing. Fields must be integers and can be omitted.
+Feed and drawer requests are queued as jobs, return the same response as printing and accept an [`Idempotency-Key`](#idempotency). Fields must be integers and can be omitted.
 
 | Endpoint | Field | Default | Range |
 | --- | --- | --- | --- |
