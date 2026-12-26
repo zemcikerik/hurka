@@ -1,14 +1,45 @@
 #include "config/config.hpp"
+#include "util/text.hpp"
+#include <arpa/inet.h>
 #include <yaml-cpp/yaml.h>
 #include <regex>
 #include <set>
 #include <stdexcept>
+#include <string_view>
+#include <utility>
 
 namespace {
 constexpr std::size_t max_printers = 32;
 constexpr int max_feed_lines = 10;
 constexpr int max_characters_per_line = 255;
 constexpr int max_dots_per_line = 2048;
+constexpr std::size_t max_access_value = 300;
+
+struct Format {
+    std::regex pattern;
+    std::string expected;
+};
+
+const Format host_format{
+    std::regex(R"([a-z0-9_-]+(\.[a-z0-9_-]+)*)", std::regex::icase),
+    "a name such as print.example.com, without a scheme or port"
+};
+const Format origin_format{
+    std::regex(R"(https?://([a-z0-9_-]+(\.[a-z0-9_-]+)*|\[[0-9a-f:.]+\])(:[0-9]{1,5})?)", std::regex::icase),
+    "an origin such as https://app.example.com, without a path"
+};
+const Format bcrypt_format{
+    std::regex(R"(\$2[aby]\$(0[4-9]|1[0-4])\$[./A-Za-z0-9]{53})"),
+    "a bcrypt hash, starting with $2b$ or $2y$ and with a cost of at most 14"
+};
+const Format sha256_format{
+    std::regex("[0-9a-f]{64}", std::regex::icase),
+    "a SHA-256 hash of 64 hexadecimal digits"
+};
+const Format user_name_format{
+    std::regex("[!-9;-~]+"),
+    "printable ASCII characters without spaces and colons"
+};
 
 void check_keys(const YAML::Node& node, const std::set<std::string>& allowed) {
     if (!node.IsMap()) {
@@ -88,6 +119,81 @@ std::vector<Printer> parse_printers(const YAML::Node& list) {
 
     return printers;
 }
+
+std::string parse_value(const YAML::Node& node, const std::string& name, const Format& format) {
+    auto value = node.IsScalar() ? node.as<std::string>() : "";
+    if (value.size() > max_access_value || !std::regex_match(value, format.pattern)) {
+        throw std::runtime_error(name + " must be " + format.expected);
+    }
+    return value;
+}
+
+template <typename Parse>
+void parse_optional_list(const YAML::Node& root, const std::string& name, const Parse parse) {
+    const auto list = root[name];
+    if (!list || list.IsNull()) {
+        return;
+    }
+    if (!list.IsSequence()) {
+        throw std::runtime_error(name + " must be a list");
+    }
+
+    std::size_t number = 0;
+    for (const auto& entry : list) {
+        parse(entry, name + " entry " + std::to_string(++number));
+    }
+}
+
+std::vector<std::string> parse_values(const YAML::Node& root, const std::string& name, const Format& format) {
+    std::vector<std::string> values;
+    parse_optional_list(root, name, [&](const YAML::Node& entry, const std::string& entry_name) {
+        values.push_back(lowercase(parse_value(entry, entry_name, format)));
+    });
+    return values;
+}
+
+std::vector<User> parse_users(const YAML::Node& root) {
+    std::vector<User> users;
+    parse_optional_list(root, "users", [&](const YAML::Node& entry, const std::string& entry_name) {
+        check_keys(entry, {"name", "password_bcrypt"});
+        users.push_back({
+            .name = parse_value(read(entry, "name"), entry_name + " name", user_name_format),
+            .password_bcrypt =
+                parse_value(read(entry, "password_bcrypt"), entry_name + " password_bcrypt", bcrypt_format),
+        });
+    });
+    return users;
+}
+
+std::string without_default_port(std::string origin) {
+    const std::string_view port = origin.starts_with("https:") ? ":443" : ":80";
+    if (origin.ends_with(port)) {
+        origin.resize(origin.size() - port.size());
+    }
+    return origin;
+}
+
+Access parse_access(const YAML::Node& root) {
+    Access access{
+        .allowed_hosts = parse_values(root, "allowed_hosts", host_format),
+        .allowed_origins = parse_values(root, "allowed_origins", origin_format),
+        .users = parse_users(root),
+        .tokens_sha256 = parse_values(root, "tokens_sha256", sha256_format),
+    };
+    for (auto& origin : access.allowed_origins) {
+        origin = without_default_port(std::move(origin));
+    }
+    return access;
+}
+
+std::string parse_listen(const YAML::Node& node) {
+    auto address = node.as<std::string>();
+    in6_addr parsed{};
+    if (inet_pton(AF_INET, address.c_str(), &parsed) != 1 && inet_pton(AF_INET6, address.c_str(), &parsed) != 1) {
+        throw std::runtime_error("listen must be an IP address: " + address);
+    }
+    return address;
+}
 }
 
 Config load_config(const std::string& path) {
@@ -97,11 +203,13 @@ Config load_config(const std::string& path) {
     }
 
     const auto& root = docs.front();
-    check_keys(root, {"printers", "port"});
+    check_keys(root, {"printers", "listen", "port", "allowed_hosts", "allowed_origins", "users", "tokens_sha256"});
 
     Config config{
         .printers = parse_printers(read(root, "printers")),
+        .listen = parse_listen(read(root, "listen")),
         .port = read(root, "port").as<int>(),
+        .access = parse_access(root),
     };
     check_range("port", config.port, 1, 65535);
     return config;

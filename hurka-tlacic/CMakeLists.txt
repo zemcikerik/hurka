@@ -14,9 +14,11 @@ endif()
 
 add_executable(hurka
     src/main.cpp
+    src/api/access.cpp
     src/api/event_stream.cpp
     src/api/http_server.cpp
     src/api/json.cpp
+    src/api/login.cpp
     src/api/long_requests.cpp
     src/api/requests.cpp
     src/api/routes.cpp
@@ -32,10 +34,11 @@ add_executable(hurka
     src/spool/printer_state.cpp
     src/spool/spool.cpp
     src/storage/data_dir.cpp
+    src/util/bcrypt.cpp
     src/util/posix.cpp
     src/util/text.cpp
 )
 target_compile_features(hurka PRIVATE cxx_std_20)
 target_include_directories(hurka PRIVATE src)
 target_compile_options(hurka PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(hurka PRIVATE http SQLiteCpp picosha2 yaml-cpp::yaml-cpp nlohmann_json::nlohmann_json)
+target_link_libraries(hurka PRIVATE http SQLiteCpp picosha2 crypt_blowfish yaml-cpp::yaml-cpp nlohmann_json::nlohmann_json)

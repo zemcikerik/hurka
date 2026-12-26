@@ -2,7 +2,7 @@
   import ImageIcon from '@lucide/svelte/icons/image';
   import X from '@lucide/svelte/icons/x';
   import { errorMessage } from 'hurka-uniforma/lib/util/errorMessage';
-  import { decodeImage, firstImage } from '../../lib/raster/imageFile';
+  import { firstImage } from '../../lib/raster/imageFile';
   import type { MarkdownJob } from '../../state/content/markdownJob.svelte';
   import InkDarknessField from './InkDarknessField.svelte';
 
@@ -15,9 +15,10 @@
 
   const insertImage = async (file: File) => {
     try {
-      const bitmap = await decodeImage(file);
-      const selection = editor && ([editor.selectionStart, editor.selectionEnd] as const);
-      job.insertImage(bitmap, file.name || 'image', selection);
+      await job.insertImage(
+        file,
+        () => editor && ([editor.selectionStart, editor.selectionEnd] as const),
+      );
       error = null;
     } catch (err) {
       error = errorMessage(err);

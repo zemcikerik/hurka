@@ -19,12 +19,6 @@ services:
       - '127.0.0.1:8080:8080'
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - type: bind
-        source: ./hurka.htpasswd
-        target: /etc/nginx/hurka.htpasswd
-        read_only: true
-        bind:
-          create_host_path: false # fail if the file is missing
     depends_on:
       hurka-tlacic:
         condition: service_started

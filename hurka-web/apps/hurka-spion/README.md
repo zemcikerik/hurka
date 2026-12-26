@@ -58,7 +58,8 @@ Tlačič reads its configuration file only at startup and does not provide it th
 The file is not uploaded anywhere. The draft is kept in the browser's local storage until the file is closed.
 
 - Files can have up to 256 KiB and must be in UTF-8.
-- Tlačič does not report its port, so a file started from the running printers has the default `8080`.
+- Tlačič reports only its printers, so a file started from them has the default address and port, and no logins, allowed hosts or allowed origins. Add yours before using it, as Tlačič is otherwise open to everyone who can reach it.
+- Passwords are kept as bcrypt hashes and tokens as SHA-256 hashes. Špión can generate both and hash them in the browser. The secret is shown only until you close it and is not part of the draft or the file, so copy it before that.
 - Jobs waiting on a removed printer stay unprinted until its `id` is back in the configuration.
 
 The fields and their limits are described in the [Tlačič README](../../../hurka-tlacic/README.md#configuration-file).

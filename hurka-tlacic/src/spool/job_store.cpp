@@ -79,12 +79,6 @@ void create_schema(SQLite::Database& db) {
             paused INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS endings(printer TEXT PRIMARY KEY, bytes BLOB NOT NULL))");
 
-    // Databases of older versions lack the column.
-    if (db.execAndGet("SELECT count(*) FROM pragma_table_info('jobs') WHERE name='finished'").getInt() == 0) {
-        db.exec("ALTER TABLE jobs ADD COLUMN finished TEXT");
-        db.exec("UPDATE jobs SET finished=" + now + " WHERE status NOT IN ('queued','printing')");
-    }
-
     transaction.commit();
 }
 }

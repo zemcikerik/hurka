@@ -8,18 +8,31 @@ This runs all of [Húrka](../README.md) with Docker Compose, using the published
 | `/admin` | [Húrka Špión](../hurka-web/apps/hurka-spion/README.md)           |
 | `/api`   | [Húrka Tlačič](../hurka-tlacic/README.md)                        |
 
-The apps find Tlačič on their own, as `/api` is on the same origin, so no backend URL or CORS is needed. `/api` is protected by Basic authentication. The apps themselves are only static pages and open without a password.
+The apps find Tlačič on their own, as `/api` is on the same origin, so no backend URL or CORS is needed. Tlačič checks the login and host name of every `/api` request. The apps themselves are only static pages and open without a password.
 
 ## Quick start
 
-Run in this folder. The first command makes the user 10001, which the container of Tlačič runs as, the owner of its data folder. The second one asks for a password and saves its hash for the user `hurka`:
+Run everything in this folder.
 
-```sh
-sudo chown 10001:10001 ../hurka-tlacic/data
-docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work httpd:alpine \
-  htpasswd -cB hurka.htpasswd hurka
-docker compose up -d
-```
+1. Make the user 10001, which the container of Tlačič runs as, the owner of its data folder:
+
+   ```sh
+   sudo chown 10001:10001 ../hurka-tlacic/data
+   ```
+
+2. Choose a password of up to 72 bytes for the user `hurka`. This asks for it and prints `hurka:HASH`:
+
+   ```sh
+   docker run --rm -it httpd:alpine htpasswd -nBC 10 hurka
+   ```
+
+3. In `printers.yaml`, replace `REPLACE_WITH_BCRYPT_HASH` with the part after `hurka:`. Tlačič does not start without it.
+
+4. Start the example:
+
+   ```sh
+   docker compose up -d
+   ```
 
 Ochutnávač is then on `http://localhost:8080` and Špión on `http://localhost:8080/admin`. In the connection settings of either app, choose Basic authentication and enter the user and password.
 
@@ -27,35 +40,32 @@ The example starts with a virtual printer, so no real one is needed.
 
 ## Configuration
 
-| File                             | Content                                                                            |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| [`compose.yaml`](compose.yaml)   | Services, published port and printer devices                                       |
-| [`nginx.conf`](nginx.conf)       | Paths, host name and authentication of the proxy                                   |
-| `hurka.htpasswd`                 | Users of `/api`                                                                    |
-| [`printers.yaml`](printers.yaml) | Printers, see the [fields](../hurka-tlacic/README.md#configuration-file) of Tlačič |
+| File                             | Content                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`compose.yaml`](compose.yaml)   | Services, published port and printer devices                                                              |
+| [`nginx.conf`](nginx.conf)       | Paths of the proxy                                                                                        |
+| [`printers.yaml`](printers.yaml) | Printers, logins and host names, see the [fields](../hurka-tlacic/README.md#configuration-file) of Tlačič |
 
 The images are the `latest` ones. To use a fixed version, set `HURKA_VERSION`, such as `HURKA_VERSION=1.2.3`, in an `.env` file in this folder.
 
 ### Origin
 
-The example accepts requests only for `localhost`, and the apps may call only `http://localhost:8080`. To use another address, such as `https://print.example.com`:
+Tlačič accepts requests only for `localhost`, other names without a dot, and IP addresses. The apps may call only their own origin and `http://localhost:8080`. To use another address, such as `https://print.example.com`:
 
 1. Set `HURKA_ORIGIN=https://print.example.com` in `.env`. It is written as `scheme://host[:port]`, without a path or trailing slash.
-2. In `nginx.conf`, replace `localhost` in the `$host` check with `print.example.com`.
+2. In `printers.yaml`, uncomment `allowed_hosts` and list `print.example.com` there. IP addresses can be left out.
 3. Run `docker compose up -d --force-recreate`.
 
 A proxy in front of the example must pass on the original `Host` header, in NGINX with `proxy_set_header Host $host;`.
 
-### Users
+### Logins
 
-Each line of `hurka.htpasswd` is one user. To add another one, or change a password:
+Logins are set in `printers.yaml` and apply to every `/api` request:
 
-```sh
-docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work httpd:alpine \
-  htpasswd -B hurka.htpasswd USER
-```
+- `users` are for people using the apps. To add another one, repeat step 2 of the [quick start](#quick-start) with their name and add the result as a new entry.
+- `tokens_sha256` are for scripts and other programs, which send `Authorization: Bearer TOKEN`. See how to [generate a token](../hurka-tlacic/README.md#authentication).
 
-The file must be readable by the user 101, which NGINX runs as.
+Both can also be generated in the configuration editor of [Špión](../hurka-web/apps/hurka-spion/README.md#configuration). The file contains only hashes, but do not commit or publish it once it has yours.
 
 ### USB printer
 

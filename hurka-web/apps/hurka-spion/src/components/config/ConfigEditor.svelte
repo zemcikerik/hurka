@@ -25,6 +25,12 @@
   let editor: HTMLTextAreaElement;
   const { problems, form, config } = $derived(parseConfig(text));
 
+  let formRevision = $state(0);
+  const replaceYaml = (change: TextChange) => {
+    formRevision++;
+    onEdit(change);
+  };
+
   const showLine = (line: number) => {
     const lines = editor.value.split('\n');
     const start = lines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0);
@@ -34,11 +40,13 @@
   };
 </script>
 
-<ConfigBar {name} {text} {original} {onEdit} {onClose} />
+<ConfigBar {name} {text} {original} onEdit={replaceYaml} {onClose} />
 <div class="sp-config">
   <div>
     {#if form}
-      <ConfigFields {form} {problems} {running} {targetId} {onEdit} />
+      {#key formRevision}
+        <ConfigFields {form} {problems} {running} {targetId} {onEdit} />
+      {/key}
     {:else}
       <p class="hk-panel mb-0">The fields return once the text is valid YAML again.</p>
     {/if}
@@ -55,7 +63,7 @@
         autocapitalize="off"
         wrap="off"
         bind:this={editor}
-        bind:value={() => text, (value) => onEdit(() => value)}
+        bind:value={() => text, (value) => replaceYaml(() => value)}
       ></textarea>
     </div>
     {#if config}

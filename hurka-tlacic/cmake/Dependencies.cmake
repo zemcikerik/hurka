@@ -29,13 +29,20 @@ FetchContent_Declare(picosha2
     URL_HASH SHA256=9983136544234e573fe07cc1a22fdf978ad7979043e7be2e9082f6d4991ff8a8
     SOURCE_SUBDIR header-only)
 
+FetchContent_Declare(crypt_blowfish
+    URL https://www.openwall.com/crypt/crypt_blowfish-1.3.tar.gz
+    URL_HASH SHA256=83fa01fca6996fe8d882b7f8e9ba0305a5664936100b01481ea3c6a8ce8d72fd)
+
 set(BUILD_SHARED_LIBS OFF)
 set(YAML_CPP_BUILD_TOOLS OFF)
 set(YAML_CPP_BUILD_CONTRIB OFF)
 
-FetchContent_MakeAvailable(http sqlite yaml json picosha2)
+FetchContent_MakeAvailable(http sqlite yaml json picosha2 crypt_blowfish)
 add_library(picosha2 INTERFACE)
 target_include_directories(picosha2 SYSTEM INTERFACE ${picosha2_SOURCE_DIR})
+
+add_library(crypt_blowfish STATIC ${crypt_blowfish_SOURCE_DIR}/crypt_blowfish.c)
+target_include_directories(crypt_blowfish SYSTEM PUBLIC ${crypt_blowfish_SOURCE_DIR})
 
 add_library(sqlite STATIC ${sqlite_SOURCE_DIR}/sqlite3.c)
 target_include_directories(sqlite PUBLIC ${sqlite_SOURCE_DIR})

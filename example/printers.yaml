@@ -1,4 +1,18 @@
+listen: 0.0.0.0 # needed in Docker
 port: 8080
+
+# Names the example is opened on, besides localhost and IP addresses:
+# allowed_hosts:
+#   - print.example.com
+
+# Tlačič does not start until the hash is replaced, see README.md
+users:
+  - name: hurka
+    password_bcrypt: REPLACE_WITH_BCRYPT_HASH
+
+# Tokens for scripts and other programs:
+# tokens_sha256:
+#   - REPLACE_WITH_SHA256_HASH
 
 printers:
   # virtual printer, its output is appended to hurka-tlacic/data/counter.bin

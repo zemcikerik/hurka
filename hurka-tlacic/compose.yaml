@@ -8,7 +8,7 @@ services:
     group_add:
       - '${PRINTER_GID:-7}'
     volumes:
-      - ./config/printers.yaml:/app/config/printers.yaml:ro
+      - ./config/docker.yaml:/app/config/printers.yaml:ro
       - ./data:/app/data
     read_only: true
     tmpfs:

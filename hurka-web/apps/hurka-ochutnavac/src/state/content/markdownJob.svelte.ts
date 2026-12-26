@@ -5,6 +5,7 @@ import {
 } from '../../lib/markdown/attachment';
 import { imageMarkdown, insertBlock, unusedImageRef } from '../../lib/markdown/markdownImage';
 import { thresholdAsync } from '../../lib/raster/ditherClient';
+import { decodeImage } from '../../lib/raster/imageFile';
 import { AsyncTask } from './asyncTask.svelte';
 import { ContentJob } from './contentJob';
 import { createDraftState } from './draftState.svelte';
@@ -15,25 +16,24 @@ interface MarkdownState {
   level: number;
 }
 
-// TODO
-const SAMPLE_MARKDOWN = `# Ochutnávka
+const SAMPLE_MARKDOWN = `# Hlásenie o obede
 
-**Hurka** s cibulkou, hořčicí a chlebem.
+**Por. Karol Húrka**, hladný od rána.
 
-## Dnešní menu
-- Jitrnice *(domácí)*
-- Jelito s křenem
-- Tlačenka s octem
+## Zaistené dôkazy
+- Klobása *(vystrekla na košeľu)*
+- Pleťová maska *(zjedená)*
+- Čoro-moro
 
-> Ochutnejte, než si koupíte celou.
+> Pri premýšľaní veľmi rýchlo vytrávi.
 
-| Položka | Kč |
+| Riviéra u Miňa | € |
 |:--|--:|
-| Hurka 100 g | 29 |
-| Chléb | 8 |
+| Nebíčko v papuľi | 4,50 |
+| Psia klobása | 2,20 |
 
 ---
-\`Pokladna 1\`, 23. 12. 2026`;
+\`Kpt. Nagy\`, 23. 12. 2026`;
 
 const INITIAL_STATE: MarkdownState = { content: SAMPLE_MARKDOWN, attachments: [], level: 150 };
 
@@ -42,6 +42,7 @@ const RASTER_DELAY_MS = 450;
 
 export class MarkdownJob extends ContentJob {
   #nextAttachment = 1;
+  #decoding = $state(0);
   readonly state = createDraftState('markdown.content', INITIAL_STATE);
   host = $state.raw<HTMLElement | null>(null);
 
@@ -85,12 +86,26 @@ export class MarkdownJob extends ContentJob {
   readonly bitmap = $derived(this.#raster.value);
   readonly error = $derived(this.#raster.error ?? this.#html.error ?? this.#attachments.error);
   readonly pending = $derived(
-    !this.empty && this.rasterPending(this.#attachments.pending || this.#raster.pending),
+    this.#decoding > 0 ||
+      (!this.empty && this.rasterPending(this.#attachments.pending || this.#raster.pending)),
   );
 
   readonly prepared = $derived(this.prepareRaster('Markdown receipt'));
 
-  insertImage(
+  async insertImage(
+    file: File,
+    getSelection: () => readonly [start: number, end: number] | null,
+  ): Promise<void> {
+    this.#decoding++;
+    try {
+      const bitmap = await decodeImage(file);
+      this.#insertBitmap(bitmap, file.name || 'image', getSelection());
+    } finally {
+      this.#decoding--;
+    }
+  }
+
+  #insertBitmap(
     bitmap: ImageBitmap,
     name: string,
     selection: readonly [start: number, end: number] | null,

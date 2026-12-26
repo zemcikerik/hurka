@@ -12,10 +12,6 @@ using httplib::Response;
 constexpr std::size_t max_body = 64 * 1024 * 1024;
 constexpr std::size_t max_queued_requests = 64;
 
-void reply_error(Response& res, const int status, const std::string& message) {
-    reply(res, {{"error", message}}, status);
-}
-
 void set_socket_options(const socket_t sock) noexcept {
     constexpr int yes = 1;
     setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
@@ -44,6 +40,10 @@ void reply_exception(const Request&, Response& res, const std::exception_ptr exc
 void reply(Response& res, const Json& value, const int status) {
     res.status = status;
     res.set_content(value.dump(), "application/json");
+}
+
+void reply_error(Response& res, const int status, const std::string& message) {
+    reply(res, {{"error", message}}, status);
 }
 
 void configure_http(httplib::Server& server) {

@@ -1,4 +1,19 @@
+listen: 127.0.0.1
 port: 8080
+
+allowed_hosts:
+  - print.example.com
+
+allowed_origins:
+  - http://localhost:5173
+  - http://localhost:5174
+
+users:
+  - name: hurka
+    password_bcrypt: $2y$10$e0VTfTBaSvN0VmsKQfP6LOFs/dD7AzQQBS0UVMMuIRIlbIrs6UiRG # hurka
+
+tokens_sha256:
+  - 7c43ef5ae21d43ce2743f770c68e24def1a43ee2f416d2438410c8af7af2ff2c # demo-token
 
 printers:
   - id: counter

@@ -22,7 +22,7 @@ export PRINTER_GID=$(stat -c %g /dev/usb/lp0)
 docker compose up --build -d
 ```
 
-This uses `config/printers.yaml`, passes through `/dev/usb/lp0`, publishes the API on `127.0.0.1:8080`, and keeps the queue in the `data` folder.
+This uses `config/docker.yaml`, passes through `/dev/usb/lp0`, publishes the API on `127.0.0.1:8080`, and keeps the queue in the `data` folder.
 
 The container runs as user 10001, so make it the owner of the folder first with `sudo chown 10001:10001 data`.
 
@@ -36,12 +36,16 @@ cmake --build build -j
 ./build/hurka config/demo.yaml
 ```
 
+The demo configuration has two virtual printers and an example of all [access](#access) settings. Log in as `hurka` with the password `hurka`, or with the token `demo-token`.
+
 ### Print something
 
+The login is needed only with the demo configuration:
+
 ```sh
-curl http://localhost:8080/api/printers/counter/jobs \
+curl -u hurka:hurka http://localhost:8080/api/printers/counter/jobs \
   -H 'Content-Type: application/json' \
-  -d '{"text": "Hello\nTotal: 4.20"}'
+  -d '{"text": "Riviera\nNebicko v papuli: 4.50"}'
 ```
 
 ## Configuration
@@ -49,26 +53,27 @@ curl http://localhost:8080/api/printers/counter/jobs \
 ### Command line
 
 ```
-hurka [--listen ADDRESS] [CONFIG]
+hurka [CONFIG]
 ```
 
-| Argument | Default | Description |
-| --- | --- | --- |
-| `--listen ADDRESS` | `127.0.0.1` | Address to listen on. The Docker image uses `0.0.0.0`. |
-| `CONFIG` | `config/printers.yaml` | Path to the configuration file. |
+`CONFIG` is the path to the configuration file, `config/printers.yaml` by default.
 
 State is kept in `data/` under the working directory. Only one instance can use it at a time.
 
 ### Configuration file
 
-All fields are required, and unknown fields are rejected. Restart Hurka to apply changes.
+Unknown fields are rejected. Restart Hurka to apply changes.
 
 | Field | Value | Description |
 | --- | --- | --- |
+| `listen` | IP address | Address to listen on. `127.0.0.1` accepts only connections from the same machine, `0.0.0.0` from anywhere. In Docker it must be `0.0.0.0`. |
 | `port` | 1-65535 | HTTP port. |
 | `printers` | 1-32 entries | List of printers. |
+| `allowed_hosts` | list, optional | Names Hurka can be opened on, see [Host names](#host-names). |
+| `allowed_origins` | list, optional | Web pages that can call the API from a browser, see [CORS](#cors). |
+| `users`, `tokens_sha256` | lists, optional | Logins, see [Authentication](#authentication). |
 
-Each printer has:
+All fields of a printer are required:
 
 | Field | Value | Description |
 | --- | --- | --- |
@@ -85,6 +90,7 @@ Each printer has:
 One USB printer with a cash drawer:
 
 ```yaml
+listen: 127.0.0.1
 port: 8080
 printers:
   - id: counter
@@ -99,6 +105,7 @@ printers:
 A USB printer and a virtual one for testing:
 
 ```yaml
+listen: 127.0.0.1
 port: 8080
 printers:
   - id: kitchen
@@ -122,98 +129,100 @@ With Docker, each additional device should be listed under `devices` in `compose
 
 With several USB printers, use udev rules to give each one a fixed device name, as `/dev/usb/lp*` numbers can change after reconnecting.
 
+## Access
+
+Without any of the settings below, everyone who can connect to Hurka can use it. Set up [authentication](#authentication) and [TLS](#reverse-proxy) before making it reachable from other machines.
+
+### Host names
+
+To protect against DNS rebinding, where a website points its own domain at your server, Hurka answers `421` when it is opened on a name it doesn't expect. IP addresses and names without a dot, such as `localhost`, are always accepted.
+
+```yaml
+allowed_hosts:
+  - print.example.com
+  - printers.home.arpa
+```
+
+Names are written without a scheme or port. Each one is matched exactly, ignoring case, so subdomains must be listed too.
+
+### CORS
+
+Needed only if a web page on another origin calls the API from the browser:
+
+```yaml
+allowed_origins:
+  - https://app.example.com
+  - http://localhost:5173
+```
+
+Origins are written as `scheme://host[:port]`, without a path or trailing slash.
+
+### Authentication
+
+Once there is at least one user or token, every request needs to log in as one of them:
+
+```yaml
+# Basic authentication
+users:
+  - name: hurka
+    password_bcrypt: $2y$10$...
+
+# Bearer authentication
+tokens_sha256:
+  - 0000000000000000000000000000000000000000000000000000000000000000
+```
+
+The file contains only hashes. They can be generated in the configuration editor of [Špión](../hurka-web/apps/hurka-spion/README.md#configuration), or from the command line. Generate a password and its bcrypt hash with:
+
+```sh
+SECRET=$(openssl rand -hex 32)
+echo "$SECRET"
+printf %s "$SECRET" | docker run --rm -i httpd:alpine htpasswd -niBC 10 "" | tr -d ':\n'
+```
+
+`htpasswd` can also be installed, for example from the `apache2-utils` package. Passwords can have up to 72 bytes, and longer ones are rejected. The maximum allowed bcrypt cost is 14.
+
+Generate a token and its SHA-256 hash with:
+
+```sh
+SECRET=$(openssl rand -hex 32)
+echo "$SECRET"
+printf %s "$SECRET" | sha256sum
+```
+
+Use generated tokens only. A short or reused one could be guessed from its hash by anyone who can read the file, much faster than a password.
+
+```sh
+curl -u hurka:PASSWORD http://localhost:8080/api/printers
+curl -H 'Authorization: Bearer TOKEN' http://localhost:8080/api/printers
+```
+
 ## Reverse proxy
 
-To make Hurka reachable from other machines, a reverse proxy such as NGINX is recommended.
+Hurka doesn't support TLS, so passwords, tokens and print jobs are sent in plain text. To use it from other machines, put a reverse proxy such as NGINX with TLS in front of it.
 
-Minimal NGINX configuration, saved as `/etc/nginx/conf.d/hurka.conf`:
+NGINX configuration, saved as `/etc/nginx/conf.d/hurka.conf`:
 
 ```nginx
 server {
-    listen 80;
+    listen 443 ssl;
     server_name print.example.com;
 
-    # host header, CORS and authentication go here
+    ssl_certificate     /etc/nginx/print.example.com.crt;
+    ssl_certificate_key /etc/nginx/print.example.com.key;
 
     location /api/ {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
-        proxy_set_header Authorization "";
+        proxy_set_header Host $host;        # checked by allowed_hosts
         proxy_read_timeout 90s;
         client_max_body_size 64m;           # Hurka's request limit
     }
 }
 ```
 
-Configure TLS as well, since credentials and print jobs are otherwise sent in plain text.
-
-The examples below are independent. Add the ones you need to the `server` block, in the order shown.
-
-### Host header
-
-Hurka doesn't check the `Host` header. Rejecting unexpected names protects against DNS rebinding, where a website points its own domain at your proxy:
-
-```nginx
-if ($host != "print.example.com") {
-    return 421;
-}
-```
-
-### CORS
-
-Needed only if a web page on another origin calls the API from the browser:
-
-```nginx
-add_header Access-Control-Allow-Origin   "https://app.example.com" always;
-add_header Access-Control-Allow-Methods  "GET, POST, DELETE" always;
-add_header Access-Control-Allow-Headers  "Authorization, Content-Type, Idempotency-Key, Last-Event-ID" always;
-add_header Access-Control-Expose-Headers "Location, Idempotent-Replayed, Retry-After" always;
-add_header Access-Control-Max-Age        3600 always;
-
-# preflight requests carry no credentials, so answer them before authentication
-if ($request_method = OPTIONS) {
-    return 204;
-}
-```
-
-### Basic authentication
-
-```nginx
-auth_basic           "Hurka";
-auth_basic_user_file /etc/nginx/hurka.htpasswd;
-```
-
-Create the password file with `htpasswd -c /etc/nginx/hurka.htpasswd USER`, and make sure NGINX can read it.
-
-```sh
-curl -u USER https://print.example.com/api/printers
-```
-
-### Bearer authentication
-
-Use this instead of Basic authentication. Generate a token with `openssl rand -hex 32` and add this above the `server` block:
-
-```nginx
-map $http_authorization $hurka_authorized {
-    default                0;
-    "~^Bearer YOUR_TOKEN$" 1;
-}
-```
-
-Then add this inside it:
-
-```nginx
-if ($hurka_authorized = 0) {
-    return 401;
-}
-```
-
-The configuration file contains the token, so restrict who can read it.
-
-```sh
-curl -H 'Authorization: Bearer YOUR_TOKEN' https://print.example.com/api/printers
-```
+Add the `server_name` to [`allowed_hosts`](#host-names), and keep `listen` at `127.0.0.1` if the proxy runs on the same machine. The host check, CORS and authentication are done by Hurka, so the proxy should not add its own.
 
 ## API
 
@@ -231,7 +240,7 @@ curl -H 'Authorization: Bearer YOUR_TOKEN' https://print.example.com/api/printer
 | `DELETE` | `/api/jobs/{id}` | Cancel a job |
 | `GET` | `/api/events` | Stream live updates (SSE) |
 
-`POST` requests need `Content-Type: application/json`, even with an empty body. Only `/jobs` also accepts `application/octet-stream`. This stops other websites from triggering actions through a visitor's browser.
+`POST` requests need `Content-Type: application/json`, even with an empty body. Only `/jobs` also accepts `application/octet-stream`. Together with the [host name check](#host-names), this stops other websites from triggering actions through a visitor's browser.
 
 ### Printers
 
@@ -272,7 +281,7 @@ Text must be printable ASCII and line feeds (`\n`):
 curl http://localhost:8080/api/printers/counter/jobs \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: order-1042' \
-  -d '{"text": "Hello\nTotal: 4.20"}'
+  -d '{"text": "Riviera\nNebicko v papuli: 4.50"}'
 ```
 
 Raw bytes, such as ESC/POS commands, are sent to the printer unchanged:
@@ -381,10 +390,13 @@ Errors are returned as `{"error": "message"}`.
 | Status | Meaning |
 | --- | --- |
 | `400` | Invalid request |
+| `401` | Login missing or wrong, see [Authentication](#authentication) |
+| `403` | Origin not allowed, see [CORS](#cors) |
 | `404` | Unknown printer, job or path |
 | `409` | No cash drawer configured, or the job has already finished |
 | `413` | Body too large (64 MiB for printing, 64 KiB for controls) |
 | `415` | Wrong `Content-Type` |
+| `421` | Host name not allowed, see [Host names](#host-names) |
 | `422` | `Idempotency-Key` reused for a different request |
 | `429` | Printer queue full |
 | `500` | Internal error, see the server log |

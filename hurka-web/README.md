@@ -27,7 +27,7 @@ HURKA_API_TARGET=http://127.0.0.1:8080 npm run dev
 
 This serves Ochutnávač on `http://localhost:5173` and Špión on `http://localhost:5174`. Both pass `/api` on to `HURKA_API_TARGET`. To start only one app, add `-w hurka-spion` to `npm run dev`.
 
-To try the apps without a printer, run Tlačič with its `config/demo.yaml`.
+To try the apps without a printer, run Tlačič with its `config/demo.yaml`. In the connection settings of the apps, choose Basic authentication with the user `hurka` and password `hurka`.
 
 ### Docker
 
@@ -65,11 +65,11 @@ Origins in `HURKA_TLACIC_ORIGINS` are written as `scheme://host[:port]`, without
 
 The connection settings are opened from the header of an app and kept in the browser. Apps on the same origin share them:
 
-| Setting          | Default          | Description                                                                 |
-| ---------------- | ---------------- | --------------------------------------------------------------------------- |
-| Backend URL      | empty            | Address of Tlačič. Empty means `/api` on the origin the app is served from. |
-| Authentication   | none             | None, Basic or Bearer. Tlačič has no authentication of its own.             |
-| Keep credentials | this browser tab | Until the tab is closed, or remembered on the device.                       |
+| Setting          | Default          | Description                                                                             |
+| ---------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| Backend URL      | empty            | Address of Tlačič. Empty means `/api` on the origin the app is served from.             |
+| Authentication   | none             | None, Basic or Bearer, as [set up in Tlačič](../hurka-tlacic/README.md#authentication). |
+| Keep credentials | this browser tab | Until the tab is closed, or remembered on the device.                                   |
 
 Use HTTPS with Basic and Bearer anywhere except localhost, as credentials are otherwise sent in plain text.
 
@@ -78,7 +78,7 @@ Use HTTPS with Basic and Bearer anywhere except localhost, as credentials are ot
 When Tlačič is on another origin than the app:
 
 1. Enter its address as the backend URL in the app.
-2. Allow the app's origin to call Tlačič, see [CORS](../hurka-tlacic/README.md#cors).
+2. Add the app's origin to `allowed_origins` of Tlačič, see [CORS](../hurka-tlacic/README.md#cors).
 3. If `HURKA_TLACIC_ORIGINS` is set, include the origin of Tlačič in it.
 
 ## Development

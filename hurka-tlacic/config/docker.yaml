@@ -1,0 +1,11 @@
+listen: 0.0.0.0 # needed in Docker
+port: 8080
+
+printers:
+  - id: counter
+    device: usblp:/dev/usb/lp0
+    characters_per_line: 32
+    dots_per_line: 384
+    feed_lines: 3
+    initialize: false
+    cash_drawer: false

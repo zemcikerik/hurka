@@ -18,17 +18,16 @@ interface TextState {
   level: number;
 }
 
-// TODO
-const SAMPLE_TEXT = `HURKA BISTRO
-Masná 12, Brno
+const SAMPLE_TEXT = `RIVIÉRA
+Miňo Demovič
 
-2x Jitrnice s chlebem    138.00
-1x Kyselé zelí            35.00
-1x Pivo desítka           42.00
+2x Klobása s chlebom        9.80
+1x Nebíčko v papuľi         4.50
+1x Čoro-moro                2.20
 --------------------------------
-CELKEM                 215.00 Kč
+SPOLU                    16.50 €
 
-Děkujeme a přijďte zas!`;
+Húrka, zavri klapačku a žer!`;
 
 const INITIAL_STATE: TextState = {
   content: SAMPLE_TEXT,

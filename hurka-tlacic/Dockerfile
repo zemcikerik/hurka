@@ -25,9 +25,8 @@ COPY --from=build /build/_deps/json-src/LICENSE.MIT /usr/share/doc/hurka/json.LI
 COPY --from=build /build/_deps/yaml-src/LICENSE /usr/share/doc/hurka/yaml-cpp.LICENSE
 COPY --from=build /build/_deps/sqlitecpp-src/LICENSE.txt /usr/share/doc/hurka/SQLiteCpp.LICENSE
 COPY --from=build /build/_deps/picosha2-src/LICENSE /usr/share/doc/hurka/picosha2.LICENSE
-COPY config config
 
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["hurka", "--listen", "0.0.0.0"]
+ENTRYPOINT ["hurka"]
 CMD ["config/printers.yaml"]

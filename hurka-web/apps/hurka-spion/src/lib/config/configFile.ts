@@ -1,21 +1,31 @@
-import { isAlias, isMap, isSeq, type YAMLMap } from 'yaml';
+import { isAlias, isMap, isScalar, isSeq, type YAMLMap } from 'yaml';
 import type { Path, Problem } from '../yaml/problem';
 import { YamlReader } from '../yaml/yamlReader';
-import { isUnset, parseBoolean, parseInteger } from '../yaml/yamlScalar';
+import { isNull, isUnset, parseBoolean, parseInteger, scalarText } from '../yaml/yamlScalar';
+import { isIpAddress, PASSWORD_HASH, USER_NAME, VALUE_FORMATS } from './accessFormat';
 import {
   LIMITS,
   MAX_PRINTERS,
   PRINTER_FIELDS,
+  USER_FIELDS,
+  type AccessList,
   type Config,
   type PrinterConfig,
   type PrinterField,
+  type UserConfig,
+  type UserField,
+  type ValueList,
 } from './config';
 import { SIMULATED_DEVICE } from './device';
 
-export interface ConfigForm {
+type ListForm<T> = T[] | null;
+
+export interface ConfigForm extends Record<ValueList, ListForm<string>> {
+  listen: string;
   port: string;
   printers: (Record<PrinterField, string> | null)[];
   extendable: boolean;
+  users: ListForm<Record<UserField, string> | null>;
 }
 
 interface ParsedConfig {
@@ -42,15 +52,36 @@ class ConfigReader {
 
     const root = this.yaml.root();
     if (!isMap(root)) {
-      this.yaml.report([], root, 'Expected port and printers at the top level.');
+      this.yaml.report([], root, 'Expected listen, port and printers at the top level.');
       return { problems, form: null, config: null };
     }
-    this.yaml.checkKeys(root, [], ['port', 'printers']);
+    this.yaml.checkKeys(
+      root,
+      [],
+      ['listen', 'port', 'printers', 'users', ...Object.keys(VALUE_FORMATS)],
+    );
+    const listen = this.yaml.scalar(
+      root,
+      [],
+      'listen',
+      (text) => (isIpAddress(text) ? text : null),
+      'an IP address, such as 127.0.0.1 or 0.0.0.0',
+    );
     const port = this.integer(root, [], 'port');
     const { printers, forms, extendable } = this.printers(root);
+    const access = this.access(root);
 
-    const form = { port: this.yaml.text(root, 'port'), printers: forms, extendable };
-    const config = problems.length > 0 || port === null ? null : { port, printers };
+    const form = {
+      listen: this.yaml.text(root, 'listen'),
+      port: this.yaml.text(root, 'port'),
+      printers: forms,
+      extendable,
+      ...access.form,
+    };
+    const config =
+      problems.length > 0 || port === null || listen === null
+        ? null
+        : { listen, port, printers, ...access.config };
     return { problems, form, config };
   }
 
@@ -67,7 +98,13 @@ class ConfigReader {
     return this.yaml.scalar(map, path, key, parseBoolean, 'true or false');
   }
 
-  private matching(map: YAMLMap, path: Path, key: PrinterField, pattern: RegExp, expected: string) {
+  private matching(
+    map: YAMLMap,
+    path: Path,
+    key: PrinterField | UserField,
+    pattern: RegExp,
+    expected: string,
+  ) {
     return this.yaml.scalar(map, path, key, (text) => (pattern.test(text) ? text : null), expected);
   }
 
@@ -113,6 +150,105 @@ class ConfigReader {
       printers.push(printer);
     }
     return { printers, forms, extendable: true };
+  }
+
+  private access(root: YAMLMap): {
+    config: Pick<Config, AccessList>;
+    form: Pick<ConfigForm, AccessList>;
+  } {
+    const hosts = this.values(root, 'allowed_hosts');
+    const origins = this.values(root, 'allowed_origins');
+    const users = this.users(root);
+    const tokens = this.values(root, 'tokens_sha256');
+    return {
+      config: {
+        allowed_hosts: hosts.items,
+        allowed_origins: origins.items,
+        users: users.items,
+        tokens_sha256: tokens.items,
+      },
+      form: {
+        allowed_hosts: hosts.form,
+        allowed_origins: origins.form,
+        users: users.form,
+        tokens_sha256: tokens.form,
+      },
+    };
+  }
+
+  private optionalList(root: YAMLMap, key: string): { nodes: unknown[]; editable: boolean } {
+    const raw = this.yaml.rawField(root, key);
+    if (isUnset(raw)) {
+      return { nodes: [], editable: true };
+    }
+    const list = this.yaml.resolve(raw);
+    if (isScalar(list) && isNull(list)) {
+      return { nodes: [], editable: false };
+    }
+    if (!isSeq(list)) {
+      this.yaml.report([key], raw, `${key} must be a list.`);
+      return { nodes: [], editable: false };
+    }
+    return { nodes: list.items, editable: !isAlias(raw) };
+  }
+
+  private values(root: YAMLMap, key: ValueList): { items: string[]; form: ListForm<string> } {
+    const { pattern, expected } = VALUE_FORMATS[key];
+    const { nodes, editable } = this.optionalList(root, key);
+    const items = nodes.map((item, i) => {
+      const node = this.yaml.resolve(item);
+      const value = isScalar(node) && !isNull(node) ? scalarText(node) : '';
+      if (!pattern.test(value)) {
+        this.yaml.report([key, i], item, `${key} entry ${i + 1} must be ${expected}.`);
+      }
+      return value;
+    });
+    return { items, form: editable ? items : null };
+  }
+
+  private users(root: YAMLMap): { items: UserConfig[]; form: ConfigForm['users'] } {
+    const { nodes, editable } = this.optionalList(root, 'users');
+    const items: UserConfig[] = [];
+    const forms: (Record<UserField, string> | null)[] = [];
+    for (const [i, item] of nodes.entries()) {
+      const path = ['users', i];
+      const entry = this.yaml.resolve(item);
+      if (!isMap(entry)) {
+        this.yaml.report(
+          path,
+          entry,
+          `User ${i + 1} must be a mapping with name and password_bcrypt.`,
+        );
+        forms.push(null);
+        continue;
+      }
+      forms.push(isAlias(item) ? null : this.userForm(entry));
+      const user = this.user(entry, path);
+      if (user) {
+        items.push(user);
+      }
+    }
+    return { items, form: editable ? forms : null };
+  }
+
+  private userForm(entry: YAMLMap): Record<UserField, string> {
+    return {
+      name: this.yaml.text(entry, 'name'),
+      password_bcrypt: this.yaml.text(entry, 'password_bcrypt'),
+    };
+  }
+
+  private user(entry: YAMLMap, path: Path): UserConfig | null {
+    this.yaml.checkKeys(entry, path, USER_FIELDS);
+    const name = this.matching(entry, path, 'name', USER_NAME.pattern, USER_NAME.expected);
+    const password_bcrypt = this.matching(
+      entry,
+      path,
+      'password_bcrypt',
+      PASSWORD_HASH.pattern,
+      PASSWORD_HASH.expected,
+    );
+    return name === null || password_bcrypt === null ? null : { name, password_bcrypt };
   }
 
   private checkUnique(

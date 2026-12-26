@@ -12,12 +12,18 @@ export const PRINTER_FIELDS = [
 ] as const satisfies readonly (keyof Printer)[];
 
 export type PrinterField = (typeof PRINTER_FIELDS)[number];
-
 export type PrinterConfig = Pick<Printer, PrinterField>;
+export const USER_FIELDS = ['name', 'password_bcrypt'] as const;
+export type UserField = (typeof USER_FIELDS)[number];
+export type UserConfig = Record<UserField, string>;
+export type ValueList = 'allowed_hosts' | 'allowed_origins' | 'tokens_sha256';
+export type AccessList = 'users' | ValueList;
 
-export interface Config {
+export interface Config extends Record<ValueList, string[]> {
+  listen: string;
   port: number;
   printers: PrinterConfig[];
+  users: UserConfig[];
 }
 
 export const LIMITS = {
@@ -28,6 +34,8 @@ export const LIMITS = {
 } as const;
 
 export const MAX_PRINTERS = 32;
+
+export const DEFAULT_LISTEN = '127.0.0.1';
 
 export const DEFAULT_PORT = 8080;
 

@@ -33,7 +33,7 @@ function describeOutcome(outcome: Outcome, printer: string): string {
     case 'error':
       return 'Not sent.';
     case 'unconfirmed':
-      return 'Not confirmed. You can safely print it again.';
+      return 'Not confirmed. It will not print twice if you print it again unchanged.';
   }
 }
 
