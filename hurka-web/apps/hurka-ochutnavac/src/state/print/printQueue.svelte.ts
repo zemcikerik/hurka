@@ -1,10 +1,11 @@
 import { untrack } from 'svelte';
 import { ApiError, isUnconfirmed } from 'hurka-uniforma/lib/api/apiError';
+import { createRetryKeys } from 'hurka-uniforma/lib/api/retryKeys';
 import type { Job } from 'hurka-uniforma/lib/spooler/job';
 import { getConnection, type Connection } from 'hurka-uniforma/state/connection/connection';
 import { getNotifications } from 'hurka-uniforma/state/notifications';
+import { fingerprint } from '../../lib/print/fingerprint';
 import type { PreparedPrint } from '../../lib/print/preparedPrint';
-import { createRetryKeys } from '../../lib/print/retryKeys';
 import { isSameJob, progressOf, type Progress, type Submission } from '../../lib/print/submission';
 
 const MAX_SUBMISSIONS = 20;
@@ -43,7 +44,7 @@ export class PrintQueue {
     const submission: Submission = { key, label, printer, phase: 'sending' };
     this.#submissions = [submission, ...this.#submissions].slice(0, MAX_SUBMISSIONS);
 
-    const attempt = this.#attempt(prepared);
+    const attempt = this.#attempt(fingerprint(prepared));
     const { key: idempotencyKey } = attempt;
     try {
       const { replayed, ...job } =

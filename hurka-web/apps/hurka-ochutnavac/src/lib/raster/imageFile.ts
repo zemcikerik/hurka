@@ -10,7 +10,7 @@ export function firstImage(items: DataTransferItemList | FileList | null | undef
 }
 
 export async function decodeImage(blob: Blob): Promise<ImageBitmap> {
-  if (!blob.type.startsWith('image/')) {
+  if (blob.type !== '' && !blob.type.startsWith('image/')) {
     throw new Error('This file is not an image.');
   }
   try {

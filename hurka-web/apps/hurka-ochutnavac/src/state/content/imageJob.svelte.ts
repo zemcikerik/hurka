@@ -48,6 +48,7 @@ export const MIN_IMAGE_WIDTH = 8;
 export class ImageJob extends ContentJob {
   readonly state = $state(INITIAL_STATE);
   #source = $state.raw<ImageSource | null>(null);
+  #loading = $state(false);
   #loadError = $state.raw<string | null>(null);
   #selection = 0;
 
@@ -80,7 +81,9 @@ export class ImageJob extends ContentJob {
   }, RENDER_DELAY_MS);
   readonly bitmap = $derived(this.#rendered.value);
   readonly error = $derived(this.#rendered.error);
-  readonly pending = $derived(this.#source !== null && this.rasterPending(this.#rendered.pending));
+  readonly pending = $derived(
+    this.#loading || (this.#source !== null && this.rasterPending(this.#rendered.pending)),
+  );
 
   readonly prepared = $derived.by(() => {
     const label = this.#source ? `Image ${this.#source.name}` : 'Image';
@@ -105,6 +108,8 @@ export class ImageJob extends ContentJob {
 
   async load(file: Blob, name: string): Promise<void> {
     const selection = ++this.#selection;
+    this.#loading = true;
+    this.#loadError = null;
     try {
       const bitmap = await decodeImage(file);
       if (selection !== this.#selection) {
@@ -112,17 +117,20 @@ export class ImageJob extends ContentJob {
         return;
       }
       this.#source = { bitmap, name };
-      this.#loadError = null;
     } catch (err) {
-      if (selection === this.#selection) {
-        this.#loadError = errorMessage(err);
+      if (selection !== this.#selection) {
+        return;
       }
+      this.#source = null;
+      this.#loadError = errorMessage(err);
     }
+    this.#loading = false;
   }
 
   remove(): void {
     this.#selection++;
     this.#source = null;
+    this.#loading = false;
     this.#loadError = null;
   }
 }

@@ -1,7 +1,7 @@
 import { isAlias, isMap, isSeq, type YAMLMap } from 'yaml';
 import type { Path, Problem } from '../yaml/problem';
 import { YamlReader } from '../yaml/yamlReader';
-import { parseBoolean, parseInteger } from '../yaml/yamlScalar';
+import { isUnset, parseBoolean, parseInteger } from '../yaml/yamlScalar';
 import {
   LIMITS,
   MAX_PRINTERS,
@@ -15,6 +15,7 @@ import { SIMULATED_DEVICE } from './device';
 export interface ConfigForm {
   port: string;
   printers: (Record<PrinterField, string> | null)[];
+  extendable: boolean;
 }
 
 interface ParsedConfig {
@@ -46,9 +47,9 @@ class ConfigReader {
     }
     this.yaml.checkKeys(root, [], ['port', 'printers']);
     const port = this.integer(root, [], 'port');
-    const { printers, forms } = this.printers(root);
+    const { printers, forms, extendable } = this.printers(root);
 
-    const form = { port: this.yaml.text(root, 'port'), printers: forms };
+    const form = { port: this.yaml.text(root, 'port'), printers: forms, extendable };
     const config = problems.length > 0 || port === null ? null : { port, printers };
     return { problems, form, config };
   }
@@ -70,10 +71,13 @@ class ConfigReader {
     return this.yaml.scalar(map, path, key, (text) => (pattern.test(text) ? text : null), expected);
   }
 
-  private printers(root: YAMLMap): Pick<Config, 'printers'> & { forms: ConfigForm['printers'] } {
+  private printers(
+    root: YAMLMap,
+  ): Pick<Config, 'printers'> & Pick<ConfigForm, 'extendable'> & { forms: ConfigForm['printers'] } {
     const list = this.yaml.required(root, [], 'printers');
     if (list === null) {
-      return { printers: [], forms: [] };
+      const extendable = isUnset(this.yaml.rawField(root, 'printers'));
+      return { printers: [], forms: [], extendable };
     }
     if (!isSeq(list) || list.items.length === 0 || list.items.length > MAX_PRINTERS) {
       this.yaml.report(
@@ -83,7 +87,7 @@ class ConfigReader {
       );
     }
     if (!isSeq(list)) {
-      return { printers: [], forms: [] };
+      return { printers: [], forms: [], extendable: false };
     }
 
     const printers: PrinterConfig[] = [];
@@ -108,7 +112,7 @@ class ConfigReader {
       this.checkUnique(entry, path, printer, printers);
       printers.push(printer);
     }
-    return { printers, forms };
+    return { printers, forms, extendable: true };
   }
 
   private checkUnique(

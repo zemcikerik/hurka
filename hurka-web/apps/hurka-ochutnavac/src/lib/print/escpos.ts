@@ -17,7 +17,8 @@ export function feedLines(lines: number): Uint8Array {
 }
 
 export function rasterHeader(bytesPerRow: number, rows: number): Uint8Array {
-  if (bytesPerRow < 1 || bytesPerRow > 0xffff || rows < 1 || rows > 0xffff) {
+  const valid = (size: number) => Number.isInteger(size) && size >= 1 && size <= 0xffff;
+  if (!valid(bytesPerRow) || !valid(rows)) {
     throw new RangeError('Raster band size out of range');
   }
   return Uint8Array.of(

@@ -87,7 +87,7 @@
         step="8"
         bind:value={
           () => image.maxHeight,
-          (height) => (image.maxHeight = Math.max(MIN_HEIGHT_LIMIT, height ?? 0))
+          (height) => (image.maxHeight = Math.max(MIN_HEIGHT_LIMIT, Math.floor(height ?? 0)))
         }
       />
     </div>

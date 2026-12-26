@@ -28,7 +28,7 @@
   accept="image/*"
   title="Choose an image"
   hint="or drop it here, or paste with Ctrl+V"
-  pick={firstImage}
+  pick={(files) => firstImage(files) ?? files?.[0] ?? null}
   onFile={(file) => job.load(file, file.name)}
   compact={source !== null}
 >

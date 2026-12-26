@@ -41,7 +41,11 @@ export class YamlReader {
   }
 
   field(map: YAMLMap, key: string): unknown {
-    return this.resolve(map.items.find((p) => isScalar(p.key) && scalarText(p.key) === key)?.value);
+    return this.resolve(this.rawField(map, key));
+  }
+
+  rawField(map: YAMLMap, key: string): unknown {
+    return map.items.find((p) => isScalar(p.key) && scalarText(p.key) === key)?.value;
   }
 
   /** The field as it is spelled, or an empty text without one. */

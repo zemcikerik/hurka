@@ -18,7 +18,7 @@
 
   let { form, problems, running, targetId, onEdit }: Props = $props();
 
-  const { port, printers } = $derived(form);
+  const { port, printers, extendable } = $derived(form);
   const freeUsbDevice = $derived(unusedUsbDevice(printers));
 
   const set = (path: Path, value: string | boolean) =>
@@ -42,10 +42,15 @@
       }
     />
   {/each}
+  {#if !extendable}
+    <p class="hk-panel mb-0">
+      Make <code>printers</code> a list in the YAML text to add printers here.
+    </p>
+  {/if}
   <button
     type="button"
     class="btn btn-outline-secondary"
-    disabled={printers.length >= MAX_PRINTERS}
+    disabled={!extendable || printers.length >= MAX_PRINTERS}
     onclick={() => onEdit((text) => addPrinter(text, printers))}
   >
     Add printer

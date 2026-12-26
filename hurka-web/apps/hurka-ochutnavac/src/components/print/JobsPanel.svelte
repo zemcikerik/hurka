@@ -3,7 +3,7 @@
   import Spinner from 'hurka-uniforma/components/feedback/Spinner';
   import Segmented from 'hurka-uniforma/components/fields/Segmented';
   import JobsTable from 'hurka-uniforma/components/spooler/JobsTable';
-  import type { Job } from 'hurka-uniforma/lib/spooler/job';
+  import { isTerminal, type Job } from 'hurka-uniforma/lib/spooler/job';
   import { getConnection } from 'hurka-uniforma/state/connection/connection';
   import type { Polling } from 'hurka-uniforma/state/polling/polling';
 
@@ -14,16 +14,16 @@
 
   let { jobs, printerId }: Props = $props();
 
-  const MAX_ROWS = 40;
+  const MAX_FINISHED = 40;
 
   const connection = getConnection();
   let scope = $state<'printer' | 'all'>('printer');
 
-  const shown = $derived(
-    (jobs.data ?? [])
-      .filter((job) => scope === 'all' || job.printer === printerId)
-      .slice(0, MAX_ROWS),
-  );
+  const shown = $derived.by(() => {
+    const inScope = (jobs.data ?? []).filter((job) => scope === 'all' || job.printer === printerId);
+    const finished = inScope.filter((job) => isTerminal(job.status)).slice(0, MAX_FINISHED);
+    return inScope.filter((job) => !isTerminal(job.status) || finished.includes(job));
+  });
   const emptyScope = $derived(scope === 'printer' && printerId ? ` for ${printerId}` : '');
   const refresh = () => jobs.refresh();
 </script>

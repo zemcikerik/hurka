@@ -1,4 +1,4 @@
-import type { Scalar } from 'yaml';
+import { isScalar, type Scalar } from 'yaml';
 
 const MAX_INT = 2 ** 31 - 1;
 
@@ -8,6 +8,14 @@ export function scalarText(node: Scalar): string {
 
 export function isNull(node: Scalar): boolean {
   return node.type === 'PLAIN' && ['', '~', 'null', 'Null', 'NULL'].includes(scalarText(node));
+}
+
+export function isUnset(node: unknown): boolean {
+  return (
+    node === undefined ||
+    node === null ||
+    (isScalar(node) && isNull(node) && node.tag === undefined && node.anchor === undefined)
+  );
 }
 
 function radixOf(digits: string): number {

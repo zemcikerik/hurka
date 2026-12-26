@@ -1,5 +1,6 @@
-import { isSeq } from 'yaml';
+import { isAlias, isScalar, isSeq } from 'yaml';
 import { parseYaml, serialize } from '../yaml/yamlDocument';
+import { isUnset } from '../yaml/yamlScalar';
 import { DEFAULT_PRINTER, type PrinterConfig } from './config';
 import type { ConfigForm } from './configFile';
 import { usbDevice } from './device';
@@ -29,14 +30,22 @@ export function addPrinter(text: string, existing: ConfigForm['printers']): stri
     ...DEFAULT_PRINTER,
   };
   const doc = parseYaml(text);
-  const list = doc.get('printers');
+  const value = doc.get('printers', true);
+  const list = isAlias(value) ? value.resolve(doc) : value;
   if (isSeq(list)) {
     if (list.items.length === 0) {
       list.flow = false;
     }
     list.add(doc.createNode(printer));
+  } else if (isUnset(value)) {
+    const created = doc.createNode([printer]);
+    if (isScalar(value)) {
+      created.commentBefore =
+        [value.commentBefore, value.comment].filter(Boolean).join('\n') || null;
+    }
+    doc.set('printers', created);
   } else {
-    doc.set('printers', doc.createNode([printer]));
+    return text;
   }
   return serialize(doc, text);
 }
