@@ -40,10 +40,10 @@
   };
 </script>
 
-<div class="d-flex flex-wrap align-items-baseline gap-2 column-gap-3">
+<div class="d-flex flex-wrap align-items-center gap-2 column-gap-3">
   <h2 class="m-0 text-break">{name}</h2>
   <span class="text-body-secondary">{edited ? 'Edited' : 'No changes yet'}</span>
-  <div class="d-flex flex-wrap gap-2 ms-auto">
+  <div class="d-flex flex-wrap justify-content-end gap-2 ms-auto">
     <button type="button" class="btn btn-sm btn-link" onclick={close}>Close file</button>
     <button
       type="button"

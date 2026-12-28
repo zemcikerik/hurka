@@ -34,7 +34,8 @@ export function prepareText(
   const label = 'Text receipt';
   const encoding = encodingOptions(options, printer);
   const lengthMm = textLengthMm(lines.length + encoding.feed);
-  if (options.cut) {
+
+  if (options.cut || encoding.initialize !== printer.initialize) {
     return rawPrint(label, printer, encodeTextRaw(lines, encoding), lengthMm);
   }
 

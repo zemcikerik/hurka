@@ -17,7 +17,7 @@
 </script>
 
 <fieldset>
-  {#if label}<legend class="form-label">{label}</legend>{/if}
+  {#if label}<legend class="form-label float-none">{label}</legend>{/if}
   <div class={['btn-group flex-wrap', size === 'sm' && 'btn-group-sm']}>
     {#each options as option (option.value)}
       <input

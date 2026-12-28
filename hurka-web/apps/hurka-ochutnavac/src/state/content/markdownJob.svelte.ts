@@ -23,7 +23,6 @@ const SAMPLE_MARKDOWN = `# Hlásenie o obede
 ## Zaistené dôkazy
 - Klobása *(vystrekla na košeľu)*
 - Pleťová maska *(zjedená)*
-- Čoro-moro
 
 > Pri premýšľaní veľmi rýchlo vytrávi.
 

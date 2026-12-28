@@ -74,12 +74,12 @@
   {/if}
   <button
     type="button"
-    class="btn btn-lg btn-primary"
+    class="btn btn-lg btn-primary ms-auto ms-lg-0"
     disabled={!ready || isTooLarge(ready) || sending}
     onclick={onPrint}
   >
     {#if sending}<Spinner />{:else}<PrinterIcon size={20} />{/if}
-    <span>{printer ? `Print on ${printer.id}` : 'Print'}</span>
+    <span class="text-break">{printer ? `Print on ${printer.id}` : 'Print'}</span>
   </button>
   {#if latest}
     <p

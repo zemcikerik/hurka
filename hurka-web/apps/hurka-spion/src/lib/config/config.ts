@@ -41,6 +41,6 @@ export const DEFAULT_PORT = 8080;
 
 export const DEFAULT_PRINTER = {
   ...DEFAULT_PAPER,
-  initialize: false,
+  initialize: true,
   cash_drawer: false,
 } as const satisfies Partial<PrinterConfig>;

@@ -102,7 +102,7 @@
     <button type="button" class="btn btn-link text-body-secondary px-0" onclick={forget}>
       Forget saved settings
     </button>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 ms-auto">
       <button
         type="button"
         class="btn btn-outline-secondary"

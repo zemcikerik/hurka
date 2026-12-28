@@ -46,7 +46,6 @@
     <div>
       <SelectField
         label="Reset printer first (ESC @)"
-        help="Applies to image and raw jobs."
         options={[
           { value: 'printer', label: `Like Tlačič (${initializeLabel})` },
           { value: 'yes', label: 'Always' },

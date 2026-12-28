@@ -88,10 +88,10 @@
     </div>
   {/if}
 
-  {#if job.raw}
+  {#if effectiveMode === 'text' && job.prepared?.kind === 'raw'}
     <p class="form-text m-0">
-      To cut after printing, the text goes as a raw job: plain ASCII, then a feed and the cut
-      command. Text jobs cannot carry printer commands.
+      To cut the paper or override the printer reset, the text goes as a raw job. Text jobs cannot
+      carry printer commands.
     </p>
   {/if}
 

@@ -7,5 +7,5 @@ printers:
     characters_per_line: 32
     dots_per_line: 384
     feed_lines: 3
-    initialize: false
+    initialize: true
     cash_drawer: false

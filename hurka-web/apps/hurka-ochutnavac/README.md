@@ -74,19 +74,19 @@ Supports headings, bold, italic, lists, quotes, code, rules and tables, and is a
 
 ### Paper and finishing
 
-| Option              | Value                        | Default     | Description                                                               |
-| ------------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------- |
-| Extra feed          | 0-10 lines                   | 0           | Added to the `feed_lines` of the printer.                                 |
-| Reset printer first | Like Tlačič, always or never | Like Tlačič | Send `ESC @` before image and raw jobs. Like Tlačič follows `initialize`. |
-| Raster band height  | 24, 64, 128, 255 or 512 rows | 128         | Lower it if a printer with a small buffer garbles images.                 |
-| Cut after printing  | On or off                    | Off         | Only for printers with a cutter.                                          |
+| Option              | Value                        | Default     | Description                                                     |
+| ------------------- | ---------------------------- | ----------- | --------------------------------------------------------------- |
+| Extra feed          | 0-10 lines                   | 0           | Added to the `feed_lines` of the printer.                       |
+| Reset printer first | Like Tlačič, always or never | Like Tlačič | Send `ESC @` before printing. Like Tlačič follows `initialize`. |
+| Raster band height  | 24, 64, 128, 255 or 512 rows | 128         | Lower it if a printer with a small buffer garbles images.       |
+| Cut after printing  | On or off                    | Off         | Only for printers with a cutter.                                |
 
 ## Jobs
 
 | Content                               | Sent as                                           |
 | ------------------------------------- | ------------------------------------------------- |
 | Text in the printer font              | `text` job                                        |
-| Text in the printer font, with a cut  | `raw` job with ASCII text and ESC/POS commands    |
+| Same, with a cut or reset override    | `raw` job with ASCII text and ESC/POS commands    |
 | Images, Markdown and text as an image | `raw` job with ESC/POS raster graphics (`GS v 0`) |
 
 Every print has an `Idempotency-Key`. If the response is lost, printing the same content again reuses the key, so it is not printed twice. This lasts until the page is reloaded.

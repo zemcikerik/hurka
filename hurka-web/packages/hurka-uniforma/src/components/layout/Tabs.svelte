@@ -13,7 +13,10 @@
   {#each options as option (option.value)}
     <button
       type="button"
-      class={['nav-link flex-fill flex-sm-grow-0 fw-bold', option.value === value && 'active']}
+      class={[
+        'nav-link flex-fill flex-sm-grow-0 px-2 px-sm-3 fw-bold',
+        option.value === value && 'active',
+      ]}
       onclick={() => (value = option.value)}
     >
       <option.icon />

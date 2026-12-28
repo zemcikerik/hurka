@@ -30,7 +30,7 @@
     <header class="d-flex flex-wrap align-items-center gap-2 column-gap-3">
       <h3 class="m-0 text-break">{printer.id}</h3>
       <PrinterStatusLabel {printer} />
-      <div class="d-flex flex-wrap gap-2 ms-sm-auto">
+      <div class="sp-printer-actions d-flex flex-wrap gap-2 ms-sm-auto">
         <PrinterControls {printer} {onChanged} />
         <button type="button" class="btn btn-sm btn-outline-secondary" onclick={onConfigure}>
           Edit configuration

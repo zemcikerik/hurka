@@ -1,6 +1,16 @@
 @use 'hurka-uniforma/styles/uniforma';
 @use 'hurka-uniforma/styles/theme';
 
+.sp-printer-actions {
+  @include theme.media-breakpoint-down(sm) {
+    width: 100%;
+
+    > .btn {
+      flex: 1 0 40%;
+    }
+  }
+}
+
 .sp-slips {
   max-height: 24rem;
   overflow-y: auto;

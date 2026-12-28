@@ -37,7 +37,7 @@
 
 <div class="vstack gap-3">
   <div>
-    <div class="d-flex justify-content-between align-items-end gap-2">
+    <div class="d-flex justify-content-between align-items-center gap-2">
       <label class="form-label" for={id}>Markdown</label>
       <input
         bind:this={fileInput}

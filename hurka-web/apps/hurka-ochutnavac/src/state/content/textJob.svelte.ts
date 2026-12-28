@@ -23,9 +23,8 @@ Miňo Demovič
 
 2x Klobása s chlebom        9.80
 1x Nebíčko v papuľi         4.50
-1x Čoro-moro                2.20
 --------------------------------
-SPOLU                    16.50 €
+SPOLU                    14.30 €
 
 Húrka, zavri klapačku a žer!`;
 
@@ -46,7 +45,6 @@ export class TextJob extends ContentJob {
   readonly effectiveMode = $derived(this.state.mode === 'auto' ? this.#autoMode : this.state.mode);
   readonly #asImage = $derived(this.effectiveMode === 'image');
   readonly empty = $derived(this.state.content.trim() === '');
-  readonly raw = $derived(!this.#asImage && this.settings.options.cut);
 
   readonly #ascii = $derived(transliterate(this.state.content));
   readonly replacements = $derived(this.#asImage ? [] : this.#ascii.replacements);

@@ -72,7 +72,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-dark px-2 d-none d-sm-block"
+        class="btn btn-dark px-2 d-none d-sm-inline-flex"
         onclick={onOpenSettings}
         title="Connection settings"
       >
