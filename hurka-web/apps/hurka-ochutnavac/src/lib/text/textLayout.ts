@@ -1,4 +1,4 @@
-import type { Alignment } from './alignment';
+import { alignOffset, type Alignment } from './alignment';
 import { graphemes, textWidth } from './graphemes';
 import { normalizeNewlines } from './newlines';
 
@@ -83,11 +83,10 @@ export function alignLines(lines: string[], columns: number, alignment: Alignmen
   }
   return lines.map((raw) => {
     const line = raw.trim();
-    const free = Math.max(0, columns - textWidth(line));
     if (line === '') {
       return '';
     }
-    const pad = alignment === 'center' ? Math.floor(free / 2) : free;
+    const pad = Math.max(0, alignOffset(alignment, columns, textWidth(line)));
     return ' '.repeat(pad) + line;
   });
 }

@@ -8,9 +8,11 @@
   import { errorMessage } from 'hurka-uniforma/lib/util/errorMessage';
   import { Spooler } from 'hurka-uniforma/state/spooler/spooler';
   import icon from './assets/icon.png';
+  import BarcodeControls from './components/content/BarcodeControls.svelte';
   import ContentTabs from './components/content/ContentTabs.svelte';
   import ImageControls from './components/content/ImageControls.svelte';
   import MarkdownControls from './components/content/MarkdownControls.svelte';
+  import QrCodeControls from './components/content/QrCodeControls.svelte';
   import TextControls from './components/content/TextControls.svelte';
   import MarkdownReceipt from './components/preview/MarkdownReceipt.svelte';
   import ReceiptPreview from './components/preview/ReceiptPreview.svelte';
@@ -19,8 +21,10 @@
   import PrinterPicker from './components/print/PrinterPicker.svelte';
   import PrintOptionsPanel from './components/print/PrintOptionsPanel.svelte';
   import { readContentKind, type ContentKind } from './lib/contentKind';
+  import { BarcodeJob } from './state/content/barcodeJob.svelte';
   import { ImageJob } from './state/content/imageJob.svelte';
   import { MarkdownJob } from './state/content/markdownJob.svelte';
+  import { QrCodeJob } from './state/content/qrCodeJob.svelte';
   import { TextJob } from './state/content/textJob.svelte';
   import { PrintQueue } from './state/print/printQueue.svelte';
   import { PrintSettings } from './state/print/printSettings.svelte';
@@ -47,6 +51,8 @@
     text: new TextJob(settings),
     image: new ImageJob(settings),
     markdown: new MarkdownJob(settings),
+    barcode: new BarcodeJob(settings),
+    qrcode: new QrCodeJob(settings),
   };
   const { prepared, pending, error } = $derived(jobs[kind]);
 
@@ -97,8 +103,12 @@
             <TextControls job={jobs.text} />
           {:else if kind === 'image'}
             <ImageControls job={jobs.image} dots={settings.dots} />
-          {:else}
+          {:else if kind === 'markdown'}
             <MarkdownControls job={jobs.markdown} />
+          {:else if kind === 'barcode'}
+            <BarcodeControls job={jobs.barcode} />
+          {:else}
+            <QrCodeControls job={jobs.qrcode} />
           {/if}
           <PrintOptionsPanel {printer} bind:options={settings.options} />
         </ContentTabs>

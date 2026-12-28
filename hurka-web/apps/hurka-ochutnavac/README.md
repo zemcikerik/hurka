@@ -2,7 +2,7 @@
 
 <img src="icon.png" alt="Húrka Ochutnávač icon" width="160">
 
-Húrka Ochutnávač is a web app for printing text, images and Markdown on receipt printers through [Húrka Tlačič](../../../hurka-tlacic/README.md). It shows a preview of the receipt and follows the job until it is printed.
+Húrka Ochutnávač is a web app for printing text, images, Markdown, barcodes and QR codes on receipt printers through [Húrka Tlačič](../../../hurka-tlacic/README.md). It shows a preview of the receipt and follows the job until it is printed.
 
 ## Quick start
 
@@ -72,6 +72,23 @@ Supports headings, bold, italic, lists, quotes, code, rules and tables, and is a
 - HTML is printed as text.
 - Links are printed without their address.
 
+### Barcodes
+
+| Type     | Content                                                                  |
+| -------- | ------------------------------------------------------------------------ |
+| Code 128 | ASCII letters, digits and symbols                                        |
+| Code 39  | Letters, printed as capitals, digits, spaces and `-` `.` `$` `/` `+` `%` |
+| EAN-13   | 12 digits, or 13 with the check digit                                    |
+| EAN-8    | 7 digits, or 8 with the check digit                                      |
+| UPC-A    | 11 digits, or 12 with the check digit                                    |
+| ITF      | Even number of digits                                                    |
+
+A missing check digit is added. The bars can be 24-240 dots high.
+
+### QR codes
+
+Any text or link, encoded as UTF-8. The error correction is low, medium (default), quartile or high.
+
 ### Paper and finishing
 
 | Option              | Value                        | Default     | Description                                                     |
@@ -83,11 +100,11 @@ Supports headings, bold, italic, lists, quotes, code, rules and tables, and is a
 
 ## Jobs
 
-| Content                               | Sent as                                           |
-| ------------------------------------- | ------------------------------------------------- |
-| Text in the printer font              | `text` job                                        |
-| Same, with a cut or reset override    | `raw` job with ASCII text and ESC/POS commands    |
-| Images, Markdown and text as an image | `raw` job with ESC/POS raster graphics (`GS v 0`) |
+| Content                                      | Sent as                                           |
+| -------------------------------------------- | ------------------------------------------------- |
+| Text in the printer font                     | `text` job                                        |
+| Same, with a cut or reset override           | `raw` job with ASCII text and ESC/POS commands    |
+| Images, Markdown, codes and text as an image | `raw` job with ESC/POS raster graphics (`GS v 0`) |
 
 Every print has an `Idempotency-Key`. If the response is lost, printing the same content again reuses the key, so it is not printed twice. This lasts until the page is reloaded.
 
@@ -95,7 +112,7 @@ Recent jobs are listed below the editor, where unfinished ones can be cancelled.
 
 ## Browser storage
 
-The text and Markdown drafts, selected printer and tab, and theme are kept in the browser's local storage. Images are not kept.
+The text, Markdown, barcode and QR code drafts, selected printer and tab, and theme are kept in the browser's local storage. Images are not kept.
 
 ## Development
 

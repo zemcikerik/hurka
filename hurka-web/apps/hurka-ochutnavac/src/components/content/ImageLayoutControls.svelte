@@ -3,7 +3,7 @@
   import RangeField from 'hurka-uniforma/components/fields/RangeField';
   import Segmented from 'hurka-uniforma/components/fields/Segmented';
   import Switch from 'hurka-uniforma/components/fields/Switch';
-  import { DOTS_PER_MM } from 'hurka-uniforma/lib/spooler/resolution';
+  import { formatDots } from '../../lib/print/paperLength';
   import type { Rotation } from '../../lib/raster/imageDrawing';
   import { ALIGNMENTS } from '../../lib/text/alignment';
   import { MIN_IMAGE_WIDTH, type ImageJob } from '../../state/content/imageJob.svelte';
@@ -61,7 +61,7 @@
     min={MIN_IMAGE_WIDTH}
     max={dots}
     step={8}
-    format={(v) => `${v} dots (${(v / DOTS_PER_MM).toFixed(0)} mm)`}
+    format={formatDots}
     bind:value={() => Math.min(image.width, dots), (width) => (image.width = width)}
   />
 {/if}

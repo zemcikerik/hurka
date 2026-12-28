@@ -1,6 +1,6 @@
 import { readChoice } from 'hurka-uniforma/lib/prefs/prefs';
 
-const CONTENT_KINDS = ['text', 'image', 'markdown'] as const;
+const CONTENT_KINDS = ['text', 'image', 'markdown', 'barcode', 'qrcode'] as const;
 
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 

@@ -1,4 +1,4 @@
-import type { Alignment } from '../text/alignment';
+import { alignOffset, type Alignment } from '../text/alignment';
 import type { Drawing } from './drawing';
 
 export type Rotation = 0 | 90 | 180 | 270;
@@ -30,18 +30,6 @@ export function scaledSize(
     width = Math.max(1, Math.round((w0 * height) / h0));
   }
   return { width, height };
-}
-
-function alignOffset(align: Alignment, paperWidth: number, width: number): number {
-  const free = paperWidth - width;
-  switch (align) {
-    case 'left':
-      return 0;
-    case 'center':
-      return Math.floor(free / 2);
-    case 'right':
-      return free;
-  }
 }
 
 export function imageDrawing(

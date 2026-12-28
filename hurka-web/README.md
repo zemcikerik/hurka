@@ -6,7 +6,7 @@ Húrka Web is the monorepo of the web apps for [Húrka Tlačič](../hurka-tlacic
 
 | App                                                 | Description                                                                |
 | --------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Húrka Ochutnávač](apps/hurka-ochutnavac/README.md) | Print text, images and Markdown                                            |
+| [Húrka Ochutnávač](apps/hurka-ochutnavac/README.md) | Print text, images, Markdown, barcodes and QR codes                        |
 | [Húrka Špión](apps/hurka-spion/README.md)           | Watch and control printers and their queues, edit the Tlačič configuration |
 
 | Package                                             | Description                                              |

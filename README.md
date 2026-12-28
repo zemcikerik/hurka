@@ -8,7 +8,7 @@ Húrka prints on ESC/POS receipt printers over HTTP. It consists of a print serv
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | [Húrka Tlačič](hurka-tlacic/README.md)                        | Print server with a JSON API and a job queue, written in C++                   |
 | [Húrka Web](hurka-web/README.md)                              | Monorepo of the web apps, written in TypeScript and Svelte                     |
-| [Húrka Ochutnávač](hurka-web/apps/hurka-ochutnavac/README.md) | Web app for printing text, images and Markdown                                 |
+| [Húrka Ochutnávač](hurka-web/apps/hurka-ochutnavac/README.md) | Web app for printing text, images, Markdown, barcodes and QR codes             |
 | [Húrka Špión](hurka-web/apps/hurka-spion/README.md)           | Web app for watching printers and queues, and editing the Tlačič configuration |
 
 ## Quick start

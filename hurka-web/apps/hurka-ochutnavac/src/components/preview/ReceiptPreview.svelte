@@ -3,6 +3,8 @@
   import Segmented from 'hurka-uniforma/components/fields/Segmented';
   import type { ContentKind } from '../../lib/contentKind';
   import { LONG_RECEIPT_MM } from '../../lib/print/preparedPrint';
+  import type { MonoBitmap } from '../../lib/raster/bitmap';
+  import type { CodeJob } from '../../state/content/codeJob.svelte';
   import type { ImageJob } from '../../state/content/imageJob.svelte';
   import type { MarkdownJob } from '../../state/content/markdownJob.svelte';
   import type { TextJob } from '../../state/content/textJob.svelte';
@@ -13,7 +15,13 @@
 
   interface Props {
     kind: ContentKind;
-    jobs: { text: TextJob; image: ImageJob; markdown: MarkdownJob };
+    jobs: {
+      text: TextJob;
+      image: ImageJob;
+      markdown: MarkdownJob;
+      barcode: CodeJob;
+      qrcode: CodeJob;
+    };
     settings: PrintSettings;
     printCount: number;
   }
@@ -28,11 +36,20 @@
   let markdownView = $state<(typeof MARKDOWN_VIEWS)[number]['value']>('dots');
   const { dots, columns, feedLines } = $derived(settings);
   const { text, image, markdown } = $derived(jobs);
+  const code = $derived(kind === 'barcode' || kind === 'qrcode' ? jobs[kind] : null);
   const { prepared, pending } = $derived(jobs[kind]);
 </script>
 
 {#snippet placeholder(message: string)}
   <div class="receipt-empty py-5 text-center font-monospace">{message}</div>
+{/snippet}
+
+{#snippet raster(bitmap: MonoBitmap | null)}
+  {#if bitmap}
+    <BitmapCanvas {bitmap} />
+  {:else}
+    {@render placeholder('Rendering…')}
+  {/if}
 {/snippet}
 
 <ReceiptStage
@@ -47,18 +64,20 @@
       {@render placeholder('Your text appears here')}
     {:else if text.effectiveMode === 'text'}
       <pre class="receipt-text">{text.lines.join('\n')}</pre>
-    {:else if text.bitmap}
-      <BitmapCanvas bitmap={text.bitmap} />
     {:else}
-      {@render placeholder('Rendering…')}
+      {@render raster(text.bitmap)}
     {/if}
   {:else if kind === 'image'}
     {#if !image.source}
       {@render placeholder('Your image appears here')}
-    {:else if image.bitmap}
-      <BitmapCanvas bitmap={image.bitmap} />
     {:else}
-      {@render placeholder('Rendering…')}
+      {@render raster(image.bitmap)}
+    {/if}
+  {:else if code}
+    {#if code.empty || (code.error && !code.bitmap)}
+      {@render placeholder('Your code appears here')}
+    {:else}
+      {@render raster(code.bitmap)}
     {/if}
   {:else if markdown.empty}
     {@render placeholder('Your Markdown appears here')}
