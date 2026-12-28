@@ -20,6 +20,12 @@ constexpr auto abort_after = 2000ms;
 constexpr auto shutdown_limit = 7000ms;
 constexpr auto stop_poll_interval = 100ms;
 constexpr auto watch_interval = 250ms;
+
+void close_unless_reusable(std::unique_ptr<Output>& output) noexcept {
+    if (output && !output->reusable()) {
+        output.reset();
+    }
+}
 }
 
 Spool::Spool(std::vector<Printer> config) : printers(std::move(config)) {
@@ -222,7 +228,7 @@ void Spool::watch(const std::stop_token stop) {
 
             const bool stalled = now - worker.activity.progress.load() > stall_after;
             if (stalled && worker.status == PrinterStatus::printing) {
-                set_status(worker, PrinterStatus::stalled, "Device is not accepting data. Check paper and cover.");
+                set_status(worker, PrinterStatus::stalled, "Device is not accepting data. Check paper, cover and connection.");
             } else if (!stalled && worker.status == PrinterStatus::stalled) {
                 set_status(worker, PrinterStatus::printing);
             }
@@ -264,7 +270,7 @@ Spool::Outcome Spool::print(Output& output, JobStore::Claim job, Worker& worker)
     }
 
     auto ending = ending_bytes(worker.printer.feed_lines, bytes, sent.bytes,
-                               sent.error.empty() ? 0 : transfer_size, padding_size(job.ending));
+                               sent.error.empty() ? 0 : output.uncertain_bytes(), padding_size(job.ending));
     if (!worker.activity.cancelled) {
         return {job.id, JobStatus::failed, sent.error, std::move(ending)};
     }
@@ -286,8 +292,13 @@ std::unique_ptr<Output> Spool::probe(const std::stop_token stop, Worker& worker)
     }
 }
 
-std::optional<Spool::Outcome> Spool::try_print(const std::stop_token stop, Worker& worker) {
-    auto output = probe(stop, worker);
+std::optional<Spool::Outcome> Spool::try_print(const std::stop_token stop, Worker& worker,
+                                               std::unique_ptr<Output>& output) {
+    close_unless_reusable(output);
+    if (!output) {
+        output = probe(stop, worker);
+    }
+
     if (!output) {
         return std::nullopt;
     }
@@ -310,10 +321,16 @@ std::optional<Spool::Outcome> Spool::try_print(const std::stop_token stop, Worke
     }
 
     if (job) {
-        return print(*output, *std::move(job), worker);
+        auto outcome = print(*output, *std::move(job), worker);
+
+        if (outcome.status != JobStatus::completed) {
+            close_unless_reusable(output);
+        }
+
+        return outcome;
     }
 
-    output.reset();
+    close_unless_reusable(output);
     std::unique_lock lock(mutex);
     wake.wait_for(lock, stop, retry_delay, [&] { return !worker.paused && store.queued(id) > 0; });
 
@@ -323,11 +340,12 @@ std::optional<Spool::Outcome> Spool::try_print(const std::stop_token stop, Worke
 void Spool::run(const std::stop_token stop, Worker& worker) {
     auto backoff = retry_delay;
     std::optional<Outcome> pending;
+    std::unique_ptr<Output> output;
 
     while (!stop.stop_requested()) {
         try {
             if (!pending) {
-                pending = try_print(stop, worker);
+                pending = try_print(stop, worker, output);
             }
             if (!pending) {
                 continue;

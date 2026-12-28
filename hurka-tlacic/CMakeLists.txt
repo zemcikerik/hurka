@@ -28,6 +28,7 @@ add_executable(hurka
     src/printing/file_output.cpp
     src/printing/interrupt.cpp
     src/printing/output.cpp
+    src/printing/tcp_output.cpp
     src/spool/events.cpp
     src/spool/job.cpp
     src/spool/job_store.cpp

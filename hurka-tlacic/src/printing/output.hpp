@@ -5,8 +5,6 @@
 #include <memory>
 #include <string_view>
 
-inline constexpr std::size_t transfer_size = 1024;
-
 class Output {
 public:
     using Progress = std::function<bool(std::size_t)>;
@@ -16,6 +14,9 @@ public:
     Output(const Output&) = delete;
     Output& operator=(const Output&) = delete;
     virtual void send(std::string_view bytes, const Progress& on_progress) = 0;
+
+    [[nodiscard]] virtual bool reusable() noexcept { return false; }
+    [[nodiscard]] virtual std::size_t uncertain_bytes() const noexcept = 0;
 };
 
 [[nodiscard]] std::unique_ptr<Output> open_output(const Printer& printer);

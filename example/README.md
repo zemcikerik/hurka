@@ -74,6 +74,10 @@ Both can also be generated in the configuration editor of [Špión](../hurka-web
 3. If `stat -c %g /dev/usb/lp0` prints a group other than 7, set it as `PRINTER_GID` in `.env`.
 4. Run `docker compose up -d --force-recreate`.
 
+### Network printer
+
+In `printers.yaml`, set `device` to the address of the printer, such as `tcp:192.168.1.50:9100`, and the other fields to match it. No changes to `compose.yaml` are needed. See [network printers](../hurka-tlacic/README.md#network-printers).
+
 After later changes to `printers.yaml`, run `docker compose restart hurka-tlacic`.
 
 ### Access from other machines

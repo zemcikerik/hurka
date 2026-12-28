@@ -78,7 +78,7 @@ All fields of a printer are required:
 | Field | Value | Description |
 | --- | --- | --- |
 | `id` | `[a-z][a-z0-9_-]{0,31}` | Unique name used in API paths. |
-| `device` | `usblp:/dev/...` or `capture` | A USB printer device, or a virtual printer that appends its output to `data/<id>.bin`. A physical device can be used only once. |
+| `device` | `usblp:/dev/...`, `tcp:IP:PORT` or `capture` | A USB printer device, a [network printer](#network-printers), or a virtual printer that appends its output to `data/<id>.bin`. A physical device can be used only once. |
 | `feed_lines` | 0-10 | Blank lines added after each text job. Also used after a cancelled or interrupted job. |
 | `initialize` | `true` / `false` | Send the ESC/POS reset command (`ESC @`) before each text job. |
 | `characters_per_line` | 1-255 | Line width in characters. Informational: reported by the API, but text is not wrapped. |
@@ -125,9 +125,34 @@ printers:
     cash_drawer: false
 ```
 
-With Docker, each additional device should be listed under `devices` in `compose.yaml`.
+An 80 mm network printer:
+
+```yaml
+listen: 127.0.0.1
+port: 8080
+printers:
+  - id: bar
+    device: tcp:192.168.1.50:9100
+    characters_per_line: 48
+    dots_per_line: 576
+    feed_lines: 5
+    initialize: true
+    cash_drawer: false
+```
+
+With Docker, each additional USB device should be listed under `devices` in `compose.yaml`.
 
 With several USB printers, use udev rules to give each one a fixed device name, as `/dev/usb/lp*` numbers can change after reconnecting.
+
+### Network printers
+
+Printers that accept raw ESC/POS data over TCP are supported, usually on port 9100. Only IPv4 addresses can be used, not host names. If the printer gets its address from DHCP, reserve it in the DHCP server, as Hurka cannot find the printer after the address changes. Many printers show their address on the self-test page.
+
+Hurka keeps the connection open, and some printers do not accept another one until it is closed. An idle printer that is turned off or unplugged is reported as `offline` within about 10 seconds.
+
+Network printers usually have no login or encryption, so anyone who can reach them can print without Hurka. Keep them on a trusted network.
+
+In Docker, network printers don't need `devices` and `group_add` in `compose.yaml`.
 
 ## Access
 
@@ -267,8 +292,8 @@ Add the `server_name` to [`allowed_hosts`](#host-names), and keep `listen` at `1
 | `checking` | Starting up |
 | `ready` | Device available |
 | `printing` | Printing a job |
-| `stalled` | The device stopped accepting data, check paper and cover |
-| `offline` | The device cannot be opened, retried every 2 seconds |
+| `stalled` | The device stopped accepting data, check paper, cover and connection |
+| `offline` | The device cannot be opened or connected to, retried every 2 seconds |
 | `error` | The last job failed, or a database error occurred, Hurka continues after a delay |
 
 ### Print

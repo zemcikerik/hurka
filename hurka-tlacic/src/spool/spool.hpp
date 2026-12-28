@@ -78,7 +78,7 @@ private:
     void recover_interrupted();
     void run(std::stop_token stop, Worker& worker);
     [[nodiscard]] std::unique_ptr<Output> probe(std::stop_token stop, Worker& worker);
-    [[nodiscard]] std::optional<Outcome> try_print(std::stop_token stop, Worker& worker);
+    [[nodiscard]] std::optional<Outcome> try_print(std::stop_token stop, Worker& worker, std::unique_ptr<Output>& output);
     [[nodiscard]] static Sent send(Output& output, std::string_view bytes, Activity& activity, bool cancellable);
     [[nodiscard]] static Outcome print(Output& output, JobStore::Claim job, Worker& worker);
     void watch(std::stop_token stop);

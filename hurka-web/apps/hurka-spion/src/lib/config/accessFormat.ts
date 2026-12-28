@@ -33,6 +33,8 @@ export const VALUE_FORMATS: Record<ValueList, Format> = {
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
+export const isIpv4Address = (text: string) => IPV4.test(text);
+
 export function isIpAddress(text: string): boolean {
-  return IPV4.test(text) || (/^[0-9a-f:.]+$/i.test(text) && URL.canParse(`http://[${text}]`));
+  return isIpv4Address(text) || (/^[0-9a-f:.]+$/i.test(text) && URL.canParse(`http://[${text}]`));
 }

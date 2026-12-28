@@ -4,7 +4,7 @@
   import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
   import { DOTS_PER_MM } from 'hurka-uniforma/lib/spooler/resolution';
   import { formatTime, plural } from 'hurka-uniforma/lib/util/format';
-  import { SIMULATED_DEVICE, usbPath } from '../../lib/config/device';
+  import { parseDevice } from '../../lib/config/device';
 
   interface Props {
     printer: Printer;
@@ -13,12 +13,18 @@
 
   let { printer, last }: Props = $props();
 
-  const describeDevice = (device: string) => {
-    if (device === SIMULATED_DEVICE) {
-      return 'Simulated';
+  const describeDevice = (text: string) => {
+    const device = parseDevice(text);
+    switch (device.type) {
+      case 'usblp':
+        return `USB, ${device.path}`;
+      case 'tcp':
+        return `Network, ${device.host}:${device.port}`;
+      case 'capture':
+        return 'Simulated';
+      case 'unknown':
+        return text;
     }
-    const path = usbPath(device);
-    return path === null ? device : `USB, ${path}`;
   };
 </script>
 

@@ -16,7 +16,7 @@ import {
   type UserField,
   type ValueList,
 } from './config';
-import { SIMULATED_DEVICE } from './device';
+import { isDevice, SIMULATED_DEVICE } from './device';
 
 type ListForm<T> = T[] | null;
 
@@ -35,7 +35,6 @@ interface ParsedConfig {
 }
 
 const PRINTER_ID = /^[a-z][a-z0-9_-]{0,31}$/;
-const DEVICE = /^(capture|usblp:\/dev\/[!-~]+)$/;
 
 class ConfigReader {
   private readonly yaml: YamlReader;
@@ -60,11 +59,11 @@ class ConfigReader {
       [],
       ['listen', 'port', 'printers', 'users', ...Object.keys(VALUE_FORMATS)],
     );
-    const listen = this.yaml.scalar(
+    const listen = this.matching(
       root,
       [],
       'listen',
-      (text) => (isIpAddress(text) ? text : null),
+      isIpAddress,
       'an IP address, such as 127.0.0.1 or 0.0.0.0',
     );
     const port = this.integer(root, [], 'port');
@@ -101,11 +100,11 @@ class ConfigReader {
   private matching(
     map: YAMLMap,
     path: Path,
-    key: PrinterField | UserField,
-    pattern: RegExp,
+    key: 'listen' | PrinterField | UserField,
+    isValid: (text: string) => boolean,
     expected: string,
   ) {
-    return this.yaml.scalar(map, path, key, (text) => (pattern.test(text) ? text : null), expected);
+    return this.yaml.scalar(map, path, key, (text) => (isValid(text) ? text : null), expected);
   }
 
   private printers(
@@ -240,12 +239,18 @@ class ConfigReader {
 
   private user(entry: YAMLMap, path: Path): UserConfig | null {
     this.yaml.checkKeys(entry, path, USER_FIELDS);
-    const name = this.matching(entry, path, 'name', USER_NAME.pattern, USER_NAME.expected);
+    const name = this.matching(
+      entry,
+      path,
+      'name',
+      (text) => USER_NAME.pattern.test(text),
+      USER_NAME.expected,
+    );
     const password_bcrypt = this.matching(
       entry,
       path,
       'password_bcrypt',
-      PASSWORD_HASH.pattern,
+      (text) => PASSWORD_HASH.pattern.test(text),
       PASSWORD_HASH.expected,
     );
     return name === null || password_bcrypt === null ? null : { name, password_bcrypt };
@@ -285,15 +290,15 @@ class ConfigReader {
       entry,
       path,
       'id',
-      PRINTER_ID,
+      (text) => PRINTER_ID.test(text),
       '1 to 32 characters: a lowercase letter, then lowercase letters, digits, _ or -',
     );
     const device = this.matching(
       entry,
       path,
       'device',
-      DEVICE,
-      'capture, or usblp: and a path below /dev, such as usblp:/dev/usb/lp0',
+      isDevice,
+      'capture, usblp: and a path below /dev, such as usblp:/dev/usb/lp0, or tcp: with an IPv4 address and port, such as tcp:192.168.1.50:9100',
     );
     const characters_per_line = this.integer(entry, path, 'characters_per_line');
     const dots_per_line = this.integer(entry, path, 'dots_per_line');
