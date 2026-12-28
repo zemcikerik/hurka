@@ -40,7 +40,6 @@
           />
           <TextField
             label="bcrypt hash of the password"
-            help="Generate it below, or enter the part after the colon from: htpasswd -nBC 10 USER"
             value={user.password_bcrypt}
             error={errorAt(i, 'password_bcrypt')}
             onChange={(value) => onChange(i, 'password_bcrypt', value.trim())}

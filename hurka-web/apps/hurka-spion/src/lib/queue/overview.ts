@@ -8,7 +8,7 @@ const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
 interface Overview {
   trouble: boolean;
   headline: string;
-  detail: string;
+  detail: string | null;
 }
 
 export function overviewOf(printers: readonly Printer[]): Overview {
@@ -22,7 +22,7 @@ export function overviewOf(printers: readonly Printer[]): Overview {
   const busy = printers.filter((p) => (p.queued ?? 0) > 0).length;
   const waiting =
     queued === 0
-      ? 'No jobs are waiting.'
+      ? null
       : `${plural(queued, 'job is', 'jobs are')} waiting on ${plural(busy, 'printer', 'printers')}.`;
   const uncounted = printers.some((p) => p.queued === null);
   return {

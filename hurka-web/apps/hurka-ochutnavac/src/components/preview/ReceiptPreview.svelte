@@ -26,7 +26,7 @@
   ] as const;
 
   let markdownView = $state<(typeof MARKDOWN_VIEWS)[number]['value']>('dots');
-  const { printer, dots, columns, feedLines } = $derived(settings);
+  const { dots, columns, feedLines } = $derived(settings);
   const { text, image, markdown } = $derived(jobs);
   const { prepared, pending } = $derived(jobs[kind]);
 </script>
@@ -54,7 +54,7 @@
     {/if}
   {:else if kind === 'image'}
     {#if !image.source}
-      {@render placeholder('Your image appears here, dot for dot')}
+      {@render placeholder('Your image appears here')}
     {:else if image.bitmap}
       <BitmapCanvas bitmap={image.bitmap} />
     {:else}
@@ -76,11 +76,8 @@
   {/if}
 
   {#snippet caption()}
-    <span class="d-inline-flex flex-wrap justify-content-center align-items-center gap-2">
-      <span>{printer ? `${printer.id}: ` : ''}{columns} columns, {dots} dots wide</span>
-      {#if kind === 'markdown'}
-        <Segmented size="sm" options={MARKDOWN_VIEWS} bind:value={markdownView} />
-      {/if}
-    </span>
+    {#if kind === 'markdown'}
+      <Segmented size="sm" options={MARKDOWN_VIEWS} bind:value={markdownView} />
+    {/if}
   {/snippet}
 </ReceiptStage>

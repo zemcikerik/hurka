@@ -70,10 +70,7 @@
       ondrop={(e) => interceptImage(e, e.dataTransfer?.files)}
       bind:value={job.state.content}
     ></textarea>
-    <small class="form-text">
-      Headings, <strong>bold</strong>, <em>italic</em>, lists, quotes, code, rules and tables. Paste
-      or drop images into the editor. HTML is shown as text and links print as plain text.
-    </small>
+    <small class="form-text">Paste or drop images into the editor.</small>
   </div>
 
   {#if error}

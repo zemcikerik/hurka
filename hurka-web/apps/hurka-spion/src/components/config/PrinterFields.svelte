@@ -74,7 +74,7 @@
     {/if}
   </header>
   {#if values}
-    <TextField label="ID" help="Part of the API address of this printer" {...field(values, 'id')} />
+    <TextField label="ID" {...field(values, 'id')} />
     <DeviceField {unusedUsbDevice} {...field(values, 'device')} />
     <Segmented
       label="Paper"
@@ -88,7 +88,7 @@
     </div>
     <Switch
       label="Reset before text jobs"
-      help="Sends ESC @. Only for printers known to understand ESC/POS."
+      help="Only for ESC/POS printers."
       error={errorAt('initialize')}
       bind:checked={
         () => parseBoolean(values.initialize) ?? false, (on) => onChange('initialize', on)
@@ -96,7 +96,6 @@
     />
     <Switch
       label="Cash drawer"
-      help="A drawer is wired to the printer’s kick-out connector."
       error={errorAt('cash_drawer')}
       bind:checked={
         () => parseBoolean(values.cash_drawer) ?? false, (on) => onChange('cash_drawer', on)

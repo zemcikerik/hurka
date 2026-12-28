@@ -41,7 +41,9 @@
     <h2 class={['display-6 m-0', overview.trouble && 'text-danger-emphasis']}>
       {overview.headline}
     </h2>
-    <p class="text-body-secondary m-0">{overview.detail}</p>
+    {#if overview.detail}
+      <p class="text-body-secondary m-0">{overview.detail}</p>
+    {/if}
   </section>
   {#if pollError !== null}
     <div class="alert alert-warning mb-0">

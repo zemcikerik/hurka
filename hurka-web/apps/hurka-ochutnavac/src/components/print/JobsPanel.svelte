@@ -53,9 +53,7 @@
   {#if jobs.loading}
     <div class="text-body-secondary small py-3"><Spinner /> Loading jobs…</div>
   {:else if shown.length === 0}
-    <p class="hk-panel text-body-secondary">
-      No recent jobs{emptyScope}. Print something and it shows up here.
-    </p>
+    <p class="hk-panel text-body-secondary">No recent jobs{emptyScope}.</p>
   {:else}
     <JobsTable jobs={shown} detail="printer" onChanged={refresh} />
   {/if}

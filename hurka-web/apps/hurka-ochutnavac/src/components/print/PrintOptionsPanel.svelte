@@ -38,7 +38,7 @@
     <div>
       <SelectField
         label="Extra feed"
-        help="Added to the printer’s own {printer ? printer.feed_lines : 'configured'} feed lines."
+        help={printer ? `On top of the usual ${printer.feed_lines}.` : undefined}
         options={EXTRA_FEEDS}
         bind:value={options.extraFeed}
       />

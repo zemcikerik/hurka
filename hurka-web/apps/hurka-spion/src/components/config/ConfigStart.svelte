@@ -42,18 +42,14 @@
 
 <section class="col-lg-7 vstack gap-3">
   <h2 class="m-0">Open your configuration</h2>
-  <p class="m-0">
-    Tlačič reads its YAML file once, at startup, and does not hand it out. Open your copy here,
-    change it, and save it back. The file stays in this browser.
-  </p>
+  <p class="m-0">The file stays in this browser.</p>
   <FileDrop
     accept=".yaml,.yml,application/yaml,text/yaml"
     title="Choose a YAML file"
-    hint="or drop it here, for example printers.yaml"
+    hint="or drop it here"
     pick={(files) => files?.[0] ?? null}
     onFile={openFile}
   />
-  <p class="m-0">No file at hand?</p>
   <div class="d-flex flex-wrap gap-2">
     {#if running && running.length > 0}
       <button

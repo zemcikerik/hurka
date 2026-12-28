@@ -1,11 +1,12 @@
 <script lang="ts">
   import Segmented from 'hurka-uniforma/components/fields/Segmented';
+  import { plural } from 'hurka-uniforma/lib/util/format';
   import { ALIGNMENTS } from '../../lib/text/alignment';
   import { unsupportedChars } from '../../lib/text/ascii';
   import type { TextJob, TextMode } from '../../state/content/textJob.svelte';
   import InkDarknessField from './InkDarknessField.svelte';
 
-  let { job, columns }: { job: TextJob; columns: number } = $props();
+  let { job }: { job: TextJob } = $props();
   const id = $props.id();
 
   const MODES: { value: TextMode; label: string }[] = [
@@ -37,14 +38,13 @@
   <div>
     <div class="d-flex justify-content-between align-items-baseline">
       <label class="form-label" for={id}>Receipt text</label>
-      <span class="small text-body-secondary">{job.lines.length} lines at {columns} columns</span>
+      <span class="small text-body-secondary">{plural(job.lines.length, 'line', 'lines')}</span>
     </div>
     <textarea
       {id}
       class="form-control font-monospace"
       rows="11"
       spellcheck="false"
-      placeholder="Type what the receipt should say"
       bind:value={job.state.content}
     ></textarea>
   </div>
@@ -56,7 +56,7 @@
 
   {#if text.mode === 'auto' && effectiveMode === 'image'}
     <div class="alert alert-info m-0">
-      Printing as an image to keep {unsupported}. The printer font only has plain ASCII.
+      Printing as an image to keep {unsupported}.
       <button
         type="button"
         class="btn btn-link p-0 align-baseline"
@@ -69,9 +69,7 @@
 
   {#if effectiveMode === 'text' && replacements.length > 0}
     <div class="alert alert-warning m-0">
-      <div class="mb-1">
-        The printer font has no diacritics or special symbols, so these characters will be replaced:
-      </div>
+      <div class="mb-1">These characters will be replaced:</div>
       <ul class="list-unstyled d-flex flex-wrap gap-2 column-gap-3">
         {#each replacements as { from, to, count } (from)}
           <li>
@@ -86,13 +84,6 @@
         Keep them by printing as an image
       </button>
     </div>
-  {/if}
-
-  {#if effectiveMode === 'text' && job.prepared?.kind === 'raw'}
-    <p class="form-text m-0">
-      To cut the paper or override the printer reset, the text goes as a raw job. Text jobs cannot
-      carry printer commands.
-    </p>
   {/if}
 
   {#if effectiveMode === 'image'}

@@ -96,7 +96,7 @@ function describe(error: unknown, context: ErrorContext): ErrorDescription {
       return {
         title: 'Cannot reach the backend',
         detail: context.crossOrigin
-          ? `The request failed before any response arrived. The backend must allow cross-origin requests from ${pageOrigin}, and this page’s Content-Security-Policy, if it has one, must allow the backend in connect-src. Also check that the URL and port are right and the server is running.`
+          ? 'Check the URL, that the server is running, and that it allows this page’s address.'
           : 'The request failed before any response arrived. Check that the server is running and your network connection works.',
       };
   }

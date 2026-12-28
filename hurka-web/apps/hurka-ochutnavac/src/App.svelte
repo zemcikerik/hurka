@@ -25,12 +25,6 @@
   import { PrintQueue } from './state/print/printQueue.svelte';
   import { PrintSettings } from './state/print/printSettings.svelte';
 
-  const EMPTY_HINTS: Record<ContentKind, string> = {
-    text: 'Type some text to print.',
-    image: 'Choose an image to print.',
-    markdown: 'Write some Markdown to print.',
-  };
-
   const spooler = new Spooler();
   const { printers } = spooler;
   const queue = new PrintQueue(() => spooler.jobs.data);
@@ -100,7 +94,7 @@
       <section>
         <ContentTabs {kind} onChange={selectKind}>
           {#if kind === 'text'}
-            <TextControls job={jobs.text} columns={settings.columns} />
+            <TextControls job={jobs.text} />
           {:else if kind === 'image'}
             <ImageControls job={jobs.image} dots={settings.dots} />
           {:else}
@@ -119,7 +113,6 @@
           {prepared}
           {pending}
           error={error ? errorMessage(error) : null}
-          emptyHint={EMPTY_HINTS[kind]}
           sending={queue.sending}
           latest={queue.latest}
           {latestPaused}

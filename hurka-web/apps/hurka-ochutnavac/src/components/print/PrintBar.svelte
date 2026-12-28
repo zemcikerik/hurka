@@ -3,7 +3,7 @@
   import Spinner from 'hurka-uniforma/components/feedback/Spinner';
   import Facts from 'hurka-uniforma/components/layout/Facts';
   import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
-  import { formatBytes, formatLength } from 'hurka-uniforma/lib/util/format';
+  import { formatLength } from 'hurka-uniforma/lib/util/format';
   import { isTooLarge, type PreparedPrint } from '../../lib/print/preparedPrint';
   import { describeSubmission, type Outcome, type Submission } from '../../lib/print/submission';
 
@@ -12,24 +12,14 @@
     prepared: PreparedPrint | null;
     pending: boolean;
     error: string | null;
-    emptyHint: string;
     sending: boolean;
     latest: Submission | undefined;
     latestPaused: boolean;
     onPrint: () => void;
   }
 
-  let {
-    printer,
-    prepared,
-    pending,
-    error,
-    emptyHint,
-    sending,
-    latest,
-    latestPaused,
-    onPrint,
-  }: Props = $props();
+  let { printer, prepared, pending, error, sending, latest, latestPaused, onPrint }: Props =
+    $props();
 
   const OUTCOME_COLORS: Record<Outcome, string> = {
     completed: 'text-success-emphasis',
@@ -54,16 +44,10 @@
       </span>
     {:else if error}
       <span class="text-danger-emphasis">{error}</span>
-    {:else if !prepared}
-      <span class="text-body-secondary">{emptyHint}</span>
-    {:else}
+    {:else if prepared}
       <Facts
         class="d-flex gap-3 gap-sm-4"
-        facts={[
-          { term: 'Size', value: formatBytes(prepared.bytes) },
-          { term: 'Paper', value: `≈ ${formatLength(prepared.lengthMm)}` },
-          { term: 'Type', value: prepared.kind === 'text' ? 'Text' : 'Raw ESC/POS', minor: true },
-        ]}
+        facts={[{ term: 'Paper', value: `≈ ${formatLength(prepared.lengthMm)}` }]}
       />
     {/if}
   </div>

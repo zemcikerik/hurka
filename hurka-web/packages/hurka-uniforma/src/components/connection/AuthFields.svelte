@@ -54,7 +54,6 @@
         spellcheck="false"
         bind:value={draft.token}
       />
-      <small class="form-text">Sent as <code>Authorization: Bearer …</code></small>
     </div>
   {/if}
   {#if error}

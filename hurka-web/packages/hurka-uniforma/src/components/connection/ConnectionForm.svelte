@@ -1,5 +1,4 @@
 <script lang="ts">
-  import guard from '../../assets/guard.png';
   import spooler from '../../assets/spooler.png';
   import { validateAuth } from '../../lib/connection/auth';
   import { validateBaseUrl } from '../../lib/connection/baseUrl';
@@ -69,7 +68,7 @@
     <button type="button" class="btn-close" onclick={onClose}></button>
   </div>
   <div class="modal-body">
-    <BackendUrlField check={url} {pageOrigin} bind:value={draft.baseUrl} />
+    <BackendUrlField check={url} bind:value={draft.baseUrl} />
 
     <AuthFields error={submitted ? authError : null} bind:draft />
 
@@ -83,16 +82,6 @@
         {insecureWarning}
       </div>
     {/if}
-
-    <div class="d-flex align-items-center gap-3 p-3 bg-body small">
-      <img class="flex-shrink-0" src={guard} width="64" height="64" />
-      <div>
-        Credentials are stored in this browser
-        {draft.storage === 'local' ? 'until you remove them' : 'for this tab'}. Scripts on this
-        origin, browser extensions and anyone using this browser profile can read them. Use a
-        dedicated token, and HTTPS for Basic or Bearer anywhere except localhost.
-      </div>
-    </div>
 
     <div class="mt-4">
       <ConnectionTestStatus result={test.result} />

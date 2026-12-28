@@ -2,7 +2,6 @@
   import type { LucideIcon } from '@lucide/svelte';
   import Contrast from '@lucide/svelte/icons/contrast';
   import Moon from '@lucide/svelte/icons/moon';
-  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import Sun from '@lucide/svelte/icons/sun';
   import { on } from 'svelte/events';
   import type { ConnectionStatus } from '../../lib/connection/connectionStatus';
@@ -69,14 +68,6 @@
       </button>
       <button type="button" class="btn btn-dark px-2" onclick={switchTheme} title={theme.label}>
         <theme.icon />
-      </button>
-      <button
-        type="button"
-        class="btn btn-dark px-2 d-none d-sm-inline-flex"
-        onclick={onOpenSettings}
-        title="Connection settings"
-      >
-        <SlidersHorizontal />
       </button>
     </div>
   </div>

@@ -107,9 +107,7 @@
       {...valueList('tokens_sha256')}
     >
       {#snippet help()}
-        For Bearer authentication. Generate a token below, or enter the hash of a long random one
-        from
-        <code>printf %s TOKEN | sha256sum</code>
+        For Bearer authentication.
       {/snippet}
       {#snippet tools(i: number)}
         <SecretGenerator kind="token" onHash={(hash) => set(['tokens_sha256', i], hash)} />

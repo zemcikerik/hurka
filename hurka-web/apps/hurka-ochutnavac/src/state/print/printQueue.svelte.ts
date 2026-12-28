@@ -119,7 +119,6 @@ export class PrintQueue {
     }
     switch (progress.outcome) {
       case 'completed':
-        this.#notifications.notify('success', `Printed on ${printer}`, `${label} completed.`);
         break;
       case 'failed':
         this.#notifications.notify(

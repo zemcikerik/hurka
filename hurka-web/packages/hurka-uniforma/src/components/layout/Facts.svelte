@@ -4,7 +4,6 @@
   interface Fact {
     term: string;
     value: string;
-    minor?: boolean;
   }
 
   interface Props extends HTMLAttributes<HTMLDListElement> {
@@ -15,8 +14,8 @@
 </script>
 
 <dl class={['hk-facts mb-0', className]} {...rest}>
-  {#each facts as { term, value, minor } (term)}
-    <div class={[minor && 'd-none d-sm-block']}>
+  {#each facts as { term, value } (term)}
+    <div>
       <dt>{term}</dt>
       <dd>{value}</dd>
     </div>

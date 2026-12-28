@@ -35,7 +35,7 @@
       return 'Tlačič is too busy to count the queue.';
     }
     if (queued === 0) {
-      return 'Queue empty';
+      return '';
     }
     const oldest = waiting[0];
     const age = oldest ? `, the oldest for ${formatAge(oldest.created_at, now)}` : '';

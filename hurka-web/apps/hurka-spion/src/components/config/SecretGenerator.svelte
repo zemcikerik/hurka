@@ -99,11 +99,6 @@
           {problem}
         {:else if used}
           The hash is filled in. Copy the {kind} now, as it is not saved anywhere.
-        {:else if kind === 'password'}
-          Keep the random one, or enter your own. A short or reused one can be guessed from its
-          hash.
-        {:else}
-          Only its hash is added to the configuration.
         {/if}
       </div>
     </div>
