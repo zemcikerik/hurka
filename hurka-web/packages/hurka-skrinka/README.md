@@ -58,6 +58,6 @@ export default hurkaApp({ port: 5175 });
 
 ### Vite
 
-`port` is the port of the development server. `/api` is passed on to `HURKA_API_TARGET`, by default `http://127.0.0.1:8088`, both in development and in `preview`.
+`port` is the port of the development server. `/api` is passed on to `HURKA_API_TARGET`, by default `http://127.0.0.1:8088`, both in development and in `preview`. The development server also supports the [preset connection](../../README.md#preset-connection).
 
 Builds use relative paths, so an app can be served from any folder.

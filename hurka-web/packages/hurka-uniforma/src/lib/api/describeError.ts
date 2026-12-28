@@ -1,3 +1,4 @@
+import type { ConnectionMode } from '../connection/connectionMode';
 import { errorMessage } from '../util/errorMessage';
 import { formatBytes } from '../util/format';
 import { ApiError, isUnconfirmed } from './apiError';
@@ -6,6 +7,7 @@ import { MAX_JOB_BYTES, QUEUE_LIMIT } from './limits';
 interface ErrorContext {
   crossOrigin?: boolean;
   pageOrigin?: string;
+  mode?: ConnectionMode;
   printing?: boolean;
 }
 
@@ -32,8 +34,21 @@ function describe(error: unknown, context: ErrorContext): ErrorDescription {
   const pageOrigin = context.pageOrigin ?? 'this page’s origin';
   const retry =
     error.retryAfter !== null ? ` Try again in ${error.retryAfter} s.` : ' Try again shortly.';
+  const preset = context.mode === 'login' || context.mode === 'fixed';
   switch (error.kind) {
     case 'unauthorized':
+      if (context.mode === 'fixed' && error.serverMessage === null) {
+        return {
+          title: 'Login required',
+          detail: 'Reload the page to log in again.',
+        };
+      }
+      if (context.mode === 'fixed') {
+        return {
+          title: 'Login rejected',
+          detail: 'Tlačič does not accept the login of this app.',
+        };
+      }
       return {
         title: 'Authentication required',
         detail:
@@ -49,7 +64,7 @@ function describe(error: unknown, context: ErrorContext): ErrorDescription {
         title: context.printing ? 'Printer not found' : 'Not found',
         detail:
           error.serverMessage === 'Not Found' || error.serverMessage === null
-            ? 'No Húrka API at this address. Check the backend URL.'
+            ? `No Húrka API at this address.${preset ? '' : ' Check the backend URL.'}`
             : `${error.serverMessage}.`,
       };
     case 'conflict':
@@ -90,7 +105,7 @@ function describe(error: unknown, context: ErrorContext): ErrorDescription {
     case 'invalid_response':
       return {
         title: 'Unexpected response',
-        detail: `${error.message} Is the backend URL pointing at Húrka Tlačič?`,
+        detail: `${error.message}${preset ? '' : ' Is the backend URL pointing at Húrka Tlačič?'}`,
       };
     case 'network':
       return {

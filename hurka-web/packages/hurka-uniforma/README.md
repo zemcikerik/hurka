@@ -30,6 +30,12 @@ mountApp('hurka-spion', App);
 
 `mountApp` loads the fonts, applies the theme and provides the connection and notifications to the app. The name is the prefix of the app's keys in browser storage, so it must be unique among apps on the same origin. Only the connection settings have no prefix, as these apps share them.
 
+For the [preset connection](../../README.md#preset-connection), the `index.html` of the app needs this tag, written exactly like this:
+
+```html
+<meta name="hurka-connection" content="custom" />
+```
+
 ## Exports
 
 | Import                        | Source                    | Content                          |

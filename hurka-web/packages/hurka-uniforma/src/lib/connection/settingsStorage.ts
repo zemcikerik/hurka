@@ -3,8 +3,9 @@ import { AuthSchema, validateAuth } from './auth';
 import { validateBaseUrl } from './baseUrl';
 import { DEFAULT_SETTINGS, type ConnectionSettings, type StorageMode } from './settings';
 
-// Without the app's prefix, so that apps on the same origin share one connection.
-const SETTINGS_KEY = 'hurka.connection';
+export function settingsKey(target: string | null): string {
+  return target === null ? 'hurka.connection' : `hurka.connection.${target}`;
+}
 
 const SavedSettings = v.pipe(
   v.string(),
@@ -40,30 +41,30 @@ function safeGet(store: SettingsStore | null, key: string): string | null {
   }
 }
 
-export function loadSettings(stores: StoragePair): ConnectionSettings {
+export function loadSettings(stores: StoragePair, key: string): ConnectionSettings {
   return (
-    parseSettings(safeGet(stores.session, SETTINGS_KEY), 'session') ??
-    parseSettings(safeGet(stores.local, SETTINGS_KEY), 'local') ??
+    parseSettings(safeGet(stores.session, key), 'session') ??
+    parseSettings(safeGet(stores.local, key), 'local') ??
     DEFAULT_SETTINGS
   );
 }
 
-export function saveSettings(stores: StoragePair, settings: ConnectionSettings): void {
+export function saveSettings(stores: StoragePair, key: string, settings: ConnectionSettings): void {
   const [target, other] =
     settings.storage === 'local' ? [stores.local, stores.session] : [stores.session, stores.local];
   const json = JSON.stringify({ baseUrl: settings.baseUrl, auth: settings.auth });
   try {
-    other?.removeItem(SETTINGS_KEY);
-    target?.setItem(SETTINGS_KEY, json);
+    other?.removeItem(key);
+    target?.setItem(key, json);
   } catch {
     // Storage can be disabled or full; settings then last for this page only.
   }
 }
 
-export function clearSettings(stores: StoragePair): void {
+export function clearSettings(stores: StoragePair, key: string): void {
   for (const store of [stores.session, stores.local]) {
     try {
-      store?.removeItem(SETTINGS_KEY);
+      store?.removeItem(key);
     } catch {
       // Storage disabled: nothing was saved in it either.
     }

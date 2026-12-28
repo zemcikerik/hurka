@@ -11,7 +11,7 @@ export interface ConnectionStatus {
 
 export function connectionStatus(printers: Printer[] | null, error: unknown): ConnectionStatus {
   if (isUnauthorized(error)) {
-    return { state: 'auth', label: 'Sign-in needed' };
+    return { state: 'auth', label: 'Not signed in' };
   }
   if (error) {
     return { state: 'offline', label: 'Not connected' };

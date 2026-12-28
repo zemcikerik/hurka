@@ -15,6 +15,7 @@ export interface SubmitOptions extends RequestOptions {
 export interface HttpClientOptions {
   baseUrl: string;
   auth: AuthConfig;
+  credentials?: RequestCredentials;
   fetch?: typeof fetch;
   timeoutMs?: number;
 }
@@ -45,12 +46,14 @@ export class HttpClient {
   readonly #timeoutMs: number;
   readonly #baseUrl: string;
   readonly #authorization: string | undefined;
+  readonly #credentials: RequestCredentials;
 
   constructor(options: HttpClientOptions) {
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.#baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.#authorization = authorizationHeader(options.auth);
+    this.#credentials = options.credentials ?? 'omit';
   }
 
   async exchange<T>(
@@ -96,7 +99,7 @@ export class HttpClient {
         body: body ?? null,
         signal: deadline.signal,
         cache: 'no-store',
-        credentials: 'omit',
+        credentials: this.#credentials,
       });
     } catch (err) {
       throw (

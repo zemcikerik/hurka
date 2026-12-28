@@ -32,7 +32,7 @@ docker build --build-arg APP=hurka-ochutnavac -t hurka-ochutnavac .
 docker run -d -p 127.0.0.1:8081:8080 hurka-ochutnavac
 ```
 
-The image only serves the page. See the monorepo README for [connecting it to Tlačič](../../README.md#connection).
+By default, the image only serves the page. See the monorepo README for [connecting it to Tlačič](../../README.md#connection).
 
 ## Printing
 

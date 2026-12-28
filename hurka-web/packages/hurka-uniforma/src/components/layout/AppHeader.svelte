@@ -7,6 +7,7 @@
   import type { ConnectionStatus } from '../../lib/connection/connectionStatus';
   import { writePref } from '../../lib/prefs/prefs';
   import { applyTheme, readTheme, type ThemePreference } from '../../lib/prefs/theme';
+  import { getConnection } from '../../state/connection/connection.svelte';
 
   interface Props {
     title: string;
@@ -34,6 +35,8 @@
     offline: 'text-danger-emphasis',
   };
 
+  const { configurable } = getConnection();
+
   let preference = $state(readTheme());
   const theme = $derived(THEMES[preference]);
 
@@ -52,20 +55,30 @@
   };
 </script>
 
+{#snippet status()}
+  <span class="hk-dot m-0 {STATE_COLORS[connection.state]}"></span>
+  <span class="d-none d-sm-inline ms-2">{connection.label}</span>
+{/snippet}
+
 <header class="hk-header mb-4" data-bs-theme="dark">
   <div class="container-xxl px-3 px-md-4 d-flex align-items-center gap-2">
     <img class="align-self-end" src={picture} />
     <h1 class="hk-wordmark m-0 me-auto">{title}</h1>
     <div class="d-flex align-items-stretch gap-2">
-      <button
-        type="button"
-        class="btn btn-dark d-inline-flex align-items-center justify-content-center"
-        onclick={onOpenSettings}
-        title="Connection settings"
-      >
-        <span class="hk-dot m-0 {STATE_COLORS[connection.state]}"></span>
-        <span class="d-none d-sm-inline ms-2">{connection.label}</span>
-      </button>
+      {#if configurable}
+        <button
+          type="button"
+          class="btn btn-dark d-inline-flex align-items-center justify-content-center"
+          onclick={onOpenSettings}
+          title="Connection settings"
+        >
+          {@render status()}
+        </button>
+      {:else}
+        <div class="btn btn-dark pe-none d-inline-flex align-items-center justify-content-center">
+          {@render status()}
+        </div>
+      {/if}
       <button type="button" class="btn btn-dark px-2" onclick={switchTheme} title={theme.label}>
         <theme.icon />
       </button>

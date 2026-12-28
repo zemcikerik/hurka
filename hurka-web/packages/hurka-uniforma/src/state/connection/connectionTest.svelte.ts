@@ -1,8 +1,5 @@
 import { onDestroy } from 'svelte';
-import { createApiClient } from '../../lib/api/api';
-import { describeError } from '../../lib/api/describeError';
 import type { AuthConfig } from '../../lib/connection/auth';
-import { isCrossOrigin } from '../../lib/connection/baseUrl';
 import type { Printer } from '../../lib/spooler/printer';
 import { plural } from '../../lib/util/format';
 import { getConnection } from './connection.svelte';
@@ -22,7 +19,7 @@ function successMessage(printers: Printer[]): string {
 }
 
 export class ConnectionTest {
-  readonly #pageOrigin = getConnection().pageOrigin;
+  readonly #connection = getConnection();
   #running: AbortController | undefined;
   result = $state.raw<ConnectionTestResult>({ state: 'idle' });
 
@@ -36,7 +33,7 @@ export class ConnectionTest {
     const { signal } = this.#running;
     this.result = { state: 'running' };
     try {
-      const printers = await createApiClient({ baseUrl, auth }).listPrinters({ signal });
+      const printers = await this.#connection.createApi({ baseUrl, auth }).listPrinters({ signal });
       if (!signal.aborted) {
         this.result = { state: 'ok', message: successMessage(printers) };
       }
@@ -44,9 +41,7 @@ export class ConnectionTest {
       if (signal.aborted) {
         return;
       }
-      const pageOrigin = this.#pageOrigin;
-      const crossOrigin = isCrossOrigin(baseUrl, pageOrigin);
-      this.result = { state: 'fail', ...describeError(err, { crossOrigin, pageOrigin }) };
+      this.result = { state: 'fail', ...this.#connection.explainError(err, { baseUrl }) };
     }
   }
 

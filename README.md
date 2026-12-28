@@ -53,6 +53,6 @@ Published Docker images for amd64 and arm64 can be used:
 
 1. Run Tlačič with your printers, see its [quick start](hurka-tlacic/README.md#quick-start) and [configuration](hurka-tlacic/README.md#configuration).
 2. Run the [Docker images](hurka-web/README.md#docker) of the web apps you need.
-3. [Connect](hurka-web/README.md#connection) the apps to Tlačič.
+3. [Connect](hurka-web/README.md#connection) the apps to Tlačič, or [preset the connection](hurka-web/README.md#preset-connection) by environment variables.
 
 Tlačič accepts requests from everyone who can reach it by default. Before making it reachable from other machines, set up [authentication](hurka-tlacic/README.md#authentication) and TLS in a [reverse proxy](hurka-tlacic/README.md#reverse-proxy). The example deployment does not include TLS configuration.

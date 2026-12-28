@@ -28,13 +28,15 @@
     <h2 class="alert-heading h6 mb-1">{title}</h2>
     <p class="mb-2 small">{detail}</p>
     <div class="d-flex flex-wrap gap-2">
-      <button
-        type="button"
-        class={['btn btn-sm', unauthorized ? 'btn-primary' : 'btn-outline-secondary']}
-        onclick={onOpenSettings}
-      >
-        {unauthorized ? 'Enter credentials' : 'Connection settings'}
-      </button>
+      {#if connection.configurable}
+        <button
+          type="button"
+          class={['btn btn-sm', unauthorized ? 'btn-primary' : 'btn-outline-secondary']}
+          onclick={onOpenSettings}
+        >
+          {unauthorized ? 'Enter credentials' : 'Connection settings'}
+        </button>
+      {/if}
       <button type="button" class="btn btn-sm btn-link" onclick={onRetry}>Try again</button>
     </div>
   </div>

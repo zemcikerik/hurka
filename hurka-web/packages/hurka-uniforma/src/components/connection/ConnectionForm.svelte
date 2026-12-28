@@ -68,7 +68,9 @@
     <button type="button" class="btn-close" onclick={onClose}></button>
   </div>
   <div class="modal-body">
-    <BackendUrlField check={url} bind:value={draft.baseUrl} />
+    {#if connection.mode === 'custom'}
+      <BackendUrlField check={url} bind:value={draft.baseUrl} />
+    {/if}
 
     <AuthFields error={submitted ? authError : null} bind:draft />
 

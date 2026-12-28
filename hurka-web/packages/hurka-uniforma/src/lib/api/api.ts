@@ -15,7 +15,7 @@ interface SubmittedJob extends Job {
   replayed: boolean;
 }
 
-interface ApiClient {
+export interface ApiClient {
   listPrinters: (options?: RequestOptions) => Promise<Printer[]>;
   listJobs: (options?: RequestOptions) => Promise<Job[]>;
   getJob: (id: string, options?: RequestOptions) => Promise<Job>;

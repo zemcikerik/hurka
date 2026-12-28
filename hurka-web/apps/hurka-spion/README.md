@@ -32,7 +32,7 @@ docker build --build-arg APP=hurka-spion -t hurka-spion .
 docker run -d -p 127.0.0.1:8082:8080 hurka-spion
 ```
 
-The image only serves the page. See the monorepo README for [connecting it to Tlačič](../../README.md#connection).
+By default, the image only serves the page. See the monorepo README for [connecting it to Tlačič](../../README.md#connection).
 
 ## Printers
 

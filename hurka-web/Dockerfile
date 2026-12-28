@@ -15,6 +15,6 @@ RUN npm run build -w "${APP}" && mv "apps/${APP}/dist" /dist
 FROM nginxinc/nginx-unprivileged:alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
-COPY --chmod=755 docker/40-hurka-csp.sh /docker-entrypoint.d/40-hurka-csp.sh
+COPY --chmod=755 docker/40-hurka-config.sh /docker-entrypoint.d/40-hurka-config.sh
 COPY --from=build /dist /usr/share/nginx/html
 EXPOSE 8080

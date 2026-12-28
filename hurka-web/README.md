@@ -48,22 +48,61 @@ docker run -d -p 127.0.0.1:8081:8080 hurka-ochutnavac
 docker run -d -p 127.0.0.1:8082:8080 hurka-spion
 ```
 
-The images only serve the pages, without passing `/api` on to Tlačič. See [Another origin](#another-origin) for connecting them.
+By default, the images only serve the pages, without passing `/api` on to Tlačič. Either set up a [preset connection](#preset-connection), or see [Another origin](#another-origin) for connecting them from the browser.
 
 ## Configuration
 
 ### Environment variables
 
-| Variable               | Used by          | Default                 | Description                                                                                   |
-| ---------------------- | ---------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
-| `HURKA_TLACIC_ORIGINS` | Docker image     | empty, any origin       | Origins the app may call besides its own, separated by spaces. Sets `connect-src` of the CSP. |
-| `HURKA_API_TARGET`     | `dev`, `preview` | `http://127.0.0.1:8088` | Address that `/api` is passed on to. Tlačič itself listens on port 8080 by default.           |
+| Variable               | Used by          | Default                 | Description                                                                                                                               |
+| ---------------------- | ---------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `HURKA_TLACIC_ORIGINS` | Docker image     | empty, any origin       | Origins the app may call besides its own, separated by spaces. Sets `connect-src` of the CSP. With a preset connection, empty means none. |
+| `HURKA_API_TARGET`     | `dev`, `preview` | `http://127.0.0.1:8088` | Address that `/api` is passed on to. Tlačič itself listens on port 8080 by default.                                                       |
 
 Origins in `HURKA_TLACIC_ORIGINS` are written as `scheme://host[:port]`, without a path or trailing slash. IPv6 addresses are not supported. The container does not start with an invalid value.
 
+The variables of the [preset connection](#preset-connection) are used by the Docker image and `dev`:
+
+| Variable                     | Default | Description                                                                                                              |
+| ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `HURKA_TLACIC_URL`           | empty   | Tlačič that `/api` is passed on to, written like the origins above.                                                      |
+| `HURKA_TLACIC_USERNAME`      | empty   | User for Basic authentication, together with the password.                                                               |
+| `HURKA_TLACIC_PASSWORD`      | empty   | Password for Basic authentication.                                                                                       |
+| `HURKA_TLACIC_PASSWORD_FILE` | empty   | File with the password, such as a Docker secret, instead of `HURKA_TLACIC_PASSWORD`. Line breaks at its end are ignored. |
+| `HURKA_TLACIC_TOKEN`         | empty   | Token for Bearer authentication, instead of the user. Letters, digits and `-._~+/=` only.                                |
+
+### Preset connection
+
+An app can be set up for a single Tlačič, so that its users do not have to enter the address:
+
+| Set variables                | Address  | Login    | Connection settings in the app |
+| ---------------------------- | -------- | -------- | ------------------------------ |
+| None                         | By users | By users | Everything                     |
+| `HURKA_TLACIC_URL`           | Preset   | By users | Only authentication            |
+| `HURKA_TLACIC_URL` and login | Preset   | Preset   | Not shown                      |
+
+```sh
+docker run -d -p 127.0.0.1:8081:8080 \
+  -e HURKA_TLACIC_URL=https://print.example.com \
+  -e HURKA_TLACIC_USERNAME=hurka \
+  -e HURKA_TLACIC_PASSWORD \
+  ghcr.io/zemcikerik/hurka-ochutnavac
+```
+
+The server of the app passes the requests on, so Tlačič does not have to be reachable from the browser and needs no CORS. A preset login is added on the server and never sent to the browser.
+
+> [!WARNING]
+> With a preset login, everyone who can open the app can use Tlačič without logging in. Make the app reachable only by people who may do so.
+
+- The container does not start if the values are invalid or the host name of Tlačič cannot be resolved. The name is resolved only at startup, so restart the app if the IP address of Tlačič changes.
+- With `http://`, Tlačič gets the host name the app was opened on and [has to allow it](../hurka-tlacic/README.md#host-names), so a proxy in front of the app must pass on the original `Host` header. With `https://`, this name is not checked. If a login is preset too, put the app behind a proxy that answers only to its own name.
+- A proxy in front of the app can use Basic authentication only if the login to Tlačič is preset.
+- For an `https://` address with a private CA, mount a bundle with the CA over `/etc/ssl/certs/ca-certificates.crt`.
+- A proxy that serves the app from a folder, such as `/admin/`, has to pass `/admin/api/` on to it too, and accept bodies of up to 64 MiB there.
+
 ### Connection
 
-The connection settings are opened from the header of an app and kept in the browser. Apps on the same origin share them:
+The connection settings are opened from the header of an app and kept in the browser. Apps on the same origin share them. If only the address is [preset](#preset-connection), the login is shared by apps with the same `HURKA_TLACIC_URL`.
 
 | Setting          | Default          | Description                                                                             |
 | ---------------- | ---------------- | --------------------------------------------------------------------------------------- |
