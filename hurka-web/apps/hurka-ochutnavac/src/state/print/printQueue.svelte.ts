@@ -49,7 +49,7 @@ export class PrintQueue {
     try {
       const { replayed, ...job } =
         prepared.kind === 'text'
-          ? await api.submitText(printer, prepared.text, { idempotencyKey })
+          ? await api.submitText(printer, prepared.content, { idempotencyKey })
           : await api.submitRaw(printer, prepared.data, { idempotencyKey });
       attempt.settle();
       if (replayed) {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getNotifications } from 'hurka-uniforma/state/notifications';
-  import type { TextChange } from '../../lib/config/configEdit';
+  import type { TextChange } from '../../lib/yaml/yamlEdit';
   import { saveTextFile } from '../../lib/saveTextFile';
 
   interface Props {

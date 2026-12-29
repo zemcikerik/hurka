@@ -1,6 +1,7 @@
-import { isAlias, isNode, isScalar, stringify, visit, type Document, type Node } from 'yaml';
-import type { Path } from '../yaml/problem';
-import { parseYaml, serialize } from '../yaml/yamlDocument';
+import { isAlias, isNode, isScalar, isSeq, stringify, visit, type Document, type Node } from 'yaml';
+import type { Path } from './problem';
+import { parseYaml, serialize } from './yamlDocument';
+import { isUnset } from './yamlScalar';
 
 export type TextChange = (text: string) => string;
 
@@ -30,6 +31,28 @@ export function setValue(text: string, path: Path, input: string | boolean): str
   return serialize(doc, text);
 }
 
+export function appendItem(text: string, path: Path, item: object | string): string {
+  const doc = parseYaml(text);
+  const value = doc.getIn(path, true);
+  const list = isAlias(value) ? value.resolve(doc) : value;
+  if (isSeq(list)) {
+    if (list.items.length === 0) {
+      list.flow = false;
+    }
+    list.add(doc.createNode(item));
+  } else if (isUnset(value)) {
+    const created = doc.createNode([item]);
+    if (isScalar(value)) {
+      created.commentBefore =
+        [value.commentBefore, value.comment].filter(Boolean).join('\n') || null;
+    }
+    doc.setIn(path, created);
+  } else {
+    return text;
+  }
+  return serialize(doc, text);
+}
+
 function keepAnchors(doc: Document, removed: Node) {
   const inside = new Set<Node>();
   visit(removed, { Node: (_, node) => void inside.add(node) });
@@ -44,8 +67,11 @@ function keepAnchors(doc: Document, removed: Node) {
   });
 }
 
-export function removeItem(text: string, path: Path): string {
+export function removeItem(text: string, itemPath: Path): string {
   const doc = parseYaml(text);
+  const listPath = itemPath.slice(0, -1);
+  const list = doc.getIn(listPath, true);
+  const path = isSeq(list) && list.items.length === 1 ? listPath : itemPath;
   const removed = doc.getIn(path, true);
   if (isNode(removed)) {
     keepAnchors(doc, removed);

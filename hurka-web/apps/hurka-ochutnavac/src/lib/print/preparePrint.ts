@@ -1,3 +1,5 @@
+import type { TextContent } from 'hurka-uniforma/lib/api/api';
+import { ASCII_CODE_PAGE, type CodePage } from 'hurka-uniforma/lib/spooler/codePages';
 import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
 import type { MonoBitmap } from '../raster/bitmap';
 import { encodeRaster, encodeTextRaw } from './escpos';
@@ -30,22 +32,31 @@ export function prepareText(
   lines: readonly string[],
   printer: Printer,
   options: PrintOptions,
+  codePage: CodePage | null,
 ): PreparedPrint {
   const label = 'Text receipt';
   const encoding = encodingOptions(options, printer);
   const lengthMm = textLengthMm(lines.length + encoding.feed);
 
   if (options.cut || encoding.initialize !== printer.initialize) {
-    return rawPrint(label, printer, encodeTextRaw(lines, encoding), lengthMm);
+    const data = encodeTextRaw(lines, codePage, {
+      ...encoding,
+      cancelKanji: printer.cancel_kanji,
+    });
+    return rawPrint(label, printer, data, lengthMm);
   }
 
-  const text = jsonJobText(lines, options.extraFeed);
-  const { length: bytes } = new TextEncoder().encode(JSON.stringify({ text }));
+  const name = codePage?.name ?? ASCII_CODE_PAGE;
+  const content: TextContent = {
+    text: jsonJobText(lines, options.extraFeed),
+    ...(name !== printer.code_page && { code_page: name }),
+  };
+  const { length: bytes } = new TextEncoder().encode(JSON.stringify(content));
   return {
     kind: 'text',
     label,
     printerId: printer.id,
-    text,
+    content,
     bytes,
     lengthMm,
     warnings: sizeWarnings(lengthMm, bytes),

@@ -1,3 +1,4 @@
+import type { TextContent } from 'hurka-uniforma/lib/api/api';
 import { MAX_JOB_BYTES } from 'hurka-uniforma/lib/api/limits';
 import { formatBytes } from 'hurka-uniforma/lib/util/format';
 
@@ -10,7 +11,7 @@ interface PreparedSummary {
 }
 
 export type PreparedPrint = PreparedSummary &
-  ({ kind: 'text'; text: string } | { kind: 'raw'; data: Uint8Array<ArrayBuffer> });
+  ({ kind: 'text'; content: TextContent } | { kind: 'raw'; data: Uint8Array<ArrayBuffer> });
 
 export const LONG_RECEIPT_MM = 500;
 

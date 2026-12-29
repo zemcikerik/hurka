@@ -13,6 +13,9 @@ constexpr std::size_t max_printers = 32;
 constexpr int max_feed_lines = 10;
 constexpr int max_characters_per_line = 255;
 constexpr int max_dots_per_line = 2048;
+constexpr std::size_t max_code_pages = 32;
+constexpr int max_code_page_number = 255;
+constexpr std::size_t max_code_page_description = 200;
 constexpr std::size_t max_access_value = 300;
 
 struct Format {
@@ -20,6 +23,10 @@ struct Format {
     std::string expected;
 };
 
+const Format code_page_name_format{
+    std::regex("(?!ascii$)[a-z0-9][a-z0-9_-]{0,31}"),
+    "a lowercase code page name such as cp852, except ascii"
+};
 const Format host_format{
     std::regex(R"([a-z0-9_-]+(\.[a-z0-9_-]+)*)", std::regex::icase),
     "a name such as print.example.com, without a scheme or port"
@@ -66,16 +73,90 @@ YAML::Node read(const YAML::Node& map, const char* const key) {
     return node;
 }
 
-void check_range(const char* const name, const int value, const int min, const int max) {
+template <typename T>
+T read_optional(const YAML::Node& map, const char* const key, T fallback) {
+    const auto node = map[key];
+    return !node || node.IsNull() ? std::move(fallback) : node.as<T>();
+}
+
+void check_range(const std::string& name, const int value, const int min, const int max) {
     if (value < min || value > max) {
-        throw std::runtime_error(std::string(name) + " must be between " + std::to_string(min) +
+        throw std::runtime_error(name + " must be between " + std::to_string(min) +
                                  " and " + std::to_string(max));
     }
 }
 
+template <typename Parse>
+void parse_optional_list(const YAML::Node& root, const std::string& name, const Parse parse) {
+    const auto list = root[name];
+    if (!list || list.IsNull()) {
+        return;
+    }
+    if (!list.IsSequence()) {
+        throw std::runtime_error(name + " must be a list");
+    }
+
+    std::size_t number = 0;
+    for (const auto& entry : list) {
+        parse(entry, name + " entry " + std::to_string(++number));
+    }
+}
+
+std::string parse_value(const YAML::Node& node, const std::string& name, const Format& format) {
+    auto value = node.IsScalar() ? node.as<std::string>() : "";
+    if (value.size() > max_access_value || !std::regex_match(value, format.pattern)) {
+        throw std::runtime_error(name + " must be " + format.expected);
+    }
+    return value;
+}
+
+std::vector<CodePage> parse_code_pages(const YAML::Node& entry) {
+    std::vector<CodePage> pages;
+
+    parse_optional_list(entry, "code_pages", [&](const YAML::Node& item, const std::string& item_name) {
+        check_keys(item, {"name", "number", "description"});
+
+        auto name = parse_value(read(item, "name"), item_name + " name", code_page_name_format);
+        if (find_code_page(pages, name)) {
+            throw std::runtime_error("Duplicate code page: " + name);
+        }
+
+        const auto number = read(item, "number").as<int>();
+        check_range(item_name + " number", number, 0, max_code_page_number);
+
+        auto description = read_optional<std::string>(item, "description", "");
+        if (!from_utf8(description)) {
+            throw std::runtime_error(item_name + " description must be in UTF-8");
+        }
+        if (description.size() > max_code_page_description) {
+            throw std::runtime_error(item_name + " description must have at most " +
+                                     std::to_string(max_code_page_description) + " bytes");
+        }
+
+        auto characters = code_page_characters(name);
+        pages.push_back({std::move(name), number, std::move(description), std::move(characters)});
+    });
+
+    if (pages.size() > max_code_pages) {
+        throw std::runtime_error("code_pages must have at most " + std::to_string(max_code_pages) + " entries");
+    }
+    return pages;
+}
+
+std::string parse_code_page(const YAML::Node& entry, const std::vector<CodePage>& pages) {
+    auto name = read_optional<std::string>(entry, "code_page", ascii_code_page);
+    if (name != ascii_code_page && !find_code_page(pages, name)) {
+        throw std::runtime_error("code_page must be ascii or one of the code_pages of the printer: " + name);
+    }
+    return name;
+}
+
 Printer parse_printer(const YAML::Node& entry) {
     check_keys(entry, {"id", "device", "feed_lines", "initialize", "characters_per_line",
-                       "dots_per_line", "cash_drawer"});
+                       "dots_per_line", "cash_drawer", "cancel_kanji", "code_page", "code_pages"});
+
+    auto code_pages = parse_code_pages(entry);
+    auto code_page = parse_code_page(entry, code_pages);
 
     Printer p{
         .id = read(entry, "id").as<std::string>(),
@@ -85,6 +166,9 @@ Printer parse_printer(const YAML::Node& entry) {
         .dots_per_line = read(entry, "dots_per_line").as<int>(),
         .initialize = read(entry, "initialize").as<bool>(),
         .cash_drawer = read(entry, "cash_drawer").as<bool>(),
+        .cancel_kanji = read_optional(entry, "cancel_kanji", false),
+        .code_page = std::move(code_page),
+        .code_pages = std::move(code_pages),
     };
 
     static const std::regex id(printer_id_pattern);
@@ -118,30 +202,6 @@ std::vector<Printer> parse_printers(const YAML::Node& list) {
     }
 
     return printers;
-}
-
-std::string parse_value(const YAML::Node& node, const std::string& name, const Format& format) {
-    auto value = node.IsScalar() ? node.as<std::string>() : "";
-    if (value.size() > max_access_value || !std::regex_match(value, format.pattern)) {
-        throw std::runtime_error(name + " must be " + format.expected);
-    }
-    return value;
-}
-
-template <typename Parse>
-void parse_optional_list(const YAML::Node& root, const std::string& name, const Parse parse) {
-    const auto list = root[name];
-    if (!list || list.IsNull()) {
-        return;
-    }
-    if (!list.IsSequence()) {
-        throw std::runtime_error(name + " must be a list");
-    }
-
-    std::size_t number = 0;
-    for (const auto& entry : list) {
-        parse(entry, name + " entry " + std::to_string(++number));
-    }
 }
 
 std::vector<std::string> parse_values(const YAML::Node& root, const std::string& name, const Format& format) {

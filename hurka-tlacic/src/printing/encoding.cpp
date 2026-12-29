@@ -27,13 +27,32 @@ std::optional<Image> find_image(const std::string_view job, const std::size_t fr
 }
 }
 
-std::string receipt_bytes(const Printer& printer, std::string text) {
+std::string receipt_bytes(const Printer& printer, const std::string_view code_page, std::string text) {
     const auto printable = [](const unsigned char ch) {
-        return ch == '\n' || (ch >= 32 && ch <= 126);
+        return is_ascii_text(ch);
     };
 
-    if (text.empty() || !std::ranges::all_of(text, printable)) {
-        throw std::invalid_argument("Use one or more printable ASCII characters or LF");
+    std::string prefix = printer.initialize ? "\x1b@" : "";
+
+    if (code_page != ascii_code_page) {
+        const auto* const page = find_code_page(printer.code_pages, code_page);
+
+        if (!page) {
+            throw std::invalid_argument("code_page must be ascii or one of the code_pages of the printer");
+        }
+        if (text.empty()) {
+            throw std::invalid_argument("Use one or more characters");
+        }
+
+        text = encode_text(*page, text);
+
+        if (printer.cancel_kanji) {
+            prefix += "\x1c.";
+        }
+
+        prefix += {'\x1b', 't', static_cast<char>(page->number)};
+    } else if (text.empty() || !std::ranges::all_of(text, printable)) {
+        throw std::invalid_argument("Use one or more printable ASCII characters or LF, or set a code_page");
     }
 
     if (text.back() != '\n') {
@@ -41,7 +60,7 @@ std::string receipt_bytes(const Printer& printer, std::string text) {
     }
 
     text.append(printer.feed_lines, '\n');
-    return printer.initialize ? "\x1b@" + text : text;
+    return prefix + text;
 }
 
 std::string feed_bytes(const int lines) { return std::string(lines, '\n'); }

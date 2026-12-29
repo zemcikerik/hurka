@@ -1,4 +1,5 @@
 #include "api/json.hpp"
+#include "util/text.hpp"
 #include <chrono>
 #include <format>
 #include <string>
@@ -19,8 +20,15 @@ void to_json(Json& json, const Job& job) {
             {"idempotency_key", job.idempotency_key}};
 }
 
+static void to_json(Json& json, const CodePage& page) {
+    json = {{"name", page.name},
+            {"number", page.number},
+            {"description", page.description},
+            {"characters", to_utf8(page.characters)}};
+}
+
 void to_json(Json& json, const PrinterState& state) {
-    const auto& printer = state.printer;
+    const auto& printer = *state.printer;
     json = {{"id", printer.id},
             {"device", printer.device.name},
             {"initialize", printer.initialize},
@@ -28,6 +36,9 @@ void to_json(Json& json, const PrinterState& state) {
             {"characters_per_line", printer.characters_per_line},
             {"dots_per_line", printer.dots_per_line},
             {"cash_drawer", printer.cash_drawer},
+            {"cancel_kanji", printer.cancel_kanji},
+            {"code_page", printer.code_page},
+            {"code_pages", printer.code_pages},
             {"status", name(state.status)},
             {"error", state.error},
             {"paused", state.paused},

@@ -2,6 +2,7 @@
   import Facts from 'hurka-uniforma/components/layout/Facts';
   import type { Job } from 'hurka-uniforma/lib/spooler/job';
   import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
+  import { codePageLabel } from 'hurka-uniforma/lib/spooler/codePages';
   import { DOTS_PER_MM } from 'hurka-uniforma/lib/spooler/resolution';
   import { formatTime, plural } from 'hurka-uniforma/lib/util/format';
   import { parseDevice } from '../../lib/config/device';
@@ -38,6 +39,10 @@
     },
     { term: 'Feed after text', value: plural(printer.feed_lines, 'line', 'lines') },
     { term: 'Reset before text', value: printer.initialize ? 'Yes' : 'No' },
+    { term: 'Code page', value: codePageLabel(printer.code_page, printer.code_pages) },
+    ...(printer.cancel_kanji
+      ? [{ term: 'Chinese and Japanese mode', value: 'Turned off for text' }]
+      : []),
     { term: 'Cash drawer', value: printer.cash_drawer ? 'Connected' : 'None' },
     {
       term: 'Last job',

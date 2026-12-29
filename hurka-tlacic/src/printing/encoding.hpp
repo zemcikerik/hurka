@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-[[nodiscard]] std::string receipt_bytes(const Printer& printer, std::string text);
+[[nodiscard]] std::string receipt_bytes(const Printer& printer, std::string_view code_page, std::string text);
 [[nodiscard]] std::string feed_bytes(int lines);
 [[nodiscard]] std::string drawer_bytes(int pin, int pulse_ms);
 

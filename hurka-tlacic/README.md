@@ -73,7 +73,7 @@ Unknown fields are rejected. Restart Hurka to apply changes.
 | `allowed_origins` | list, optional | Web pages that can call the API from a browser, see [CORS](#cors). |
 | `users`, `tokens_sha256` | lists, optional | Logins, see [Authentication](#authentication). |
 
-All fields of a printer are required:
+The fields of a printer are required unless marked optional:
 
 | Field | Value | Description |
 | --- | --- | --- |
@@ -84,6 +84,9 @@ All fields of a printer are required:
 | `characters_per_line` | 1-255 | Line width in characters. Informational: reported by the API, but text is not wrapped. |
 | `dots_per_line` | 1-2048 | Line width in dots. Informational: reported by the API, but images are not scaled. |
 | `cash_drawer` | `true` / `false` | Allow opening a cash drawer connected to the printer. |
+| `cancel_kanji` | `true` / `false`, optional | Turn off [Chinese or Japanese mode](#chinese-and-japanese-mode) before text in a code page, `false` if not set. |
+| `code_page` | name, optional | Default [code page](#code-pages) of text jobs, `ascii` if not set. |
+| `code_pages` | up to 32 entries, optional | [Code pages](#code-pages) that the printer supports besides ASCII. |
 
 ### Examples
 
@@ -143,6 +146,45 @@ printers:
 With Docker, each additional USB device should be listed under `devices` in `compose.yaml`.
 
 With several USB printers, use udev rules to give each one a fixed device name, as `/dev/usb/lp*` numbers can change after reconnecting.
+
+### Code pages
+
+Printer fonts have 256 characters at a time. The first half is ASCII, the second depends on the selected code page.
+
+To print other characters, list the code pages that the printer supports. Most printers print them with their numbers on the self-test page:
+
+```yaml
+printers:
+  - id: bar
+    device: tcp:192.168.1.50:9100
+    characters_per_line: 48
+    dots_per_line: 576
+    feed_lines: 5
+    initialize: true
+    cash_drawer: false
+    code_page: cp852
+    code_pages:
+      - name: cp852
+        number: 18
+        description: Central Europe
+      - name: cp858
+        number: 19
+        description: Western Europe with €
+```
+
+| Field | Value | Description |
+| --- | --- | --- |
+| `name` | lowercase name, such as `cp852`, `cp1250` or `iso-8859-2` | Any encoding known to the system (`iconv -l`) that adds single-byte characters to ASCII. |
+| `number` | 0-255 | Number that selects the code page on this printer (`ESC t`). It differs between printers. |
+| `description` | text, optional | Shown when choosing a code page in client apps. |
+
+`code_page` must be `ascii` or a name from the list.
+
+#### Chinese and Japanese mode
+
+Some printers start in a mode where two bytes make one Chinese or Japanese character. Letters with diacritics then print as Chinese characters, together with the letter after them. If this happens, set `cancel_kanji: true`.
+
+Leave it out on other printers, as those that do not know the command (`FS .`) can print a dot. The mode stays off after the job, so `raw` jobs with Chinese or Japanese text should turn it on themselves with `FS &`.
 
 ### Network printers
 
@@ -280,12 +322,24 @@ Add the `server_name` to [`allowed_hosts`](#host-names), and keep `listen` at `1
   "characters_per_line": 32,
   "dots_per_line": 384,
   "cash_drawer": false,
+  "cancel_kanji": false,
+  "code_page": "ascii",
+  "code_pages": [
+    {
+      "name": "cp852",
+      "number": 18,
+      "description": "Central Europe",
+      "characters": "ÇüéâäůćçłëŐőîŹÄĆ..."
+    }
+  ],
   "status": "ready",
   "error": "",
   "paused": false,
   "queued": 0
 }
 ```
+
+`characters` are the 128 characters of the bytes 0x80-0xFF, with U+FFFD for undefined ones.
 
 | `status` | Meaning |
 | --- | --- |
@@ -300,13 +354,21 @@ Add the `server_name` to [`allowed_hosts`](#host-names), and keep `listen` at `1
 
 `POST /api/printers/{id}/jobs`
 
-Text must be printable ASCII and line feeds (`\n`):
+Text can have line feeds (`\n`) and the printable characters of the default [code page](#code-pages) of the printer, which is ASCII unless configured:
 
 ```sh
 curl http://localhost:8080/api/printers/counter/jobs \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: order-1042' \
   -d '{"text": "Riviera\nNebicko v papuli: 4.50"}'
+```
+
+Use `code_page` to choose `ascii` or another of the `code_pages` of the printer for the job. Text with characters that are not in the code page is rejected with `400`:
+
+```sh
+curl http://localhost:8080/api/printers/counter/jobs \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Nebíčko v papuľi: 4.50", "code_page": "cp852"}'
 ```
 
 Raw bytes, such as ESC/POS commands, are sent to the printer unchanged:

@@ -1,4 +1,4 @@
-import { isPrintableAscii } from './ascii';
+import type { CharacterSet } from './characterSet';
 import { normalizeNewlines } from './newlines';
 
 interface Replacement {
@@ -88,26 +88,30 @@ const SYMBOLS: Record<string, string> = {
 const REMOVED = /[\u00AD\u200B-\u200D\u2060\uFEFF]/u;
 const COMBINING_MARKS = /\p{M}/gu;
 
-function transliterateChar(ch: string): string {
-  if (ch === '\n' || ch === '\t' || isPrintableAscii(ch)) {
+function transliterateChar(ch: string, supported: CharacterSet): string {
+  if (ch === '\n' || ch === '\t') {
+    return ch;
+  }
+  if (REMOVED.test(ch)) {
+    return '';
+  }
+  if (supported.has(ch)) {
     return ch;
   }
   const symbol = SYMBOLS[ch];
   if (symbol !== undefined) {
     return symbol;
   }
-  if (REMOVED.test(ch)) {
-    return '';
-  }
+  const printable = (text: string) => text !== '' && Array.from(text).every(supported.has);
   const stripped = ch.normalize('NFD').replace(COMBINING_MARKS, '');
   if (stripped === '' && /\p{M}/u.test(ch)) {
     return '';
   }
-  if (stripped !== '' && isPrintableAscii(stripped)) {
+  if (printable(stripped)) {
     return stripped;
   }
   const compat = ch.normalize('NFKD').replace(COMBINING_MARKS, '');
-  if (compat !== '' && isPrintableAscii(compat)) {
+  if (printable(compat)) {
     return compat;
   }
   if (/\s/u.test(ch)) {
@@ -116,12 +120,12 @@ function transliterateChar(ch: string): string {
   return '?';
 }
 
-export function transliterate(input: string): TransliterationResult {
-  const text = normalizeNewlines(input);
+export function transliterate(input: string, supported: CharacterSet): TransliterationResult {
+  const text = normalizeNewlines(input).normalize('NFC');
   const counts = new Map<string, Replacement>();
   let out = '';
   for (const ch of text) {
-    const mapped = transliterateChar(ch);
+    const mapped = transliterateChar(ch, supported);
     if (mapped !== ch) {
       const entry = counts.get(ch);
       if (entry) {

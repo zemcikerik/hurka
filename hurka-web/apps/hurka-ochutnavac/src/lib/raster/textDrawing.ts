@@ -1,4 +1,5 @@
-import { graphemes } from '../text/graphemes';
+import { graphemes, textWidth } from '../text/graphemes';
+import { hasRightToLeft } from '../text/rightToLeft';
 import type { Drawing } from './drawing';
 
 export function receiptFont(size: number): string {
@@ -29,12 +30,19 @@ export function textDrawing(
     draw: (ctx, top, bottom) => {
       ctx.fillStyle = '#000';
       ctx.textBaseline = 'alphabetic';
-      ctx.textAlign = 'center';
       ctx.font = receiptFont(fontSize);
+      ctx.direction = 'ltr';
       const first = Math.max(0, Math.floor(top / lineHeight) - 1);
       const end = Math.ceil(bottom / lineHeight) + 1;
       lines.slice(first, end).forEach((line, i) => {
         const y = (first + i) * lineHeight + baseline;
+        if (hasRightToLeft(line)) {
+          const text = line.trimStart();
+          ctx.textAlign = 'left';
+          ctx.fillText(text, (line.length - text.length) * cell, y, textWidth(text) * cell);
+          return;
+        }
+        ctx.textAlign = 'center';
         graphemes(line).forEach((g, col) => {
           if (g !== ' ') {
             ctx.fillText(g, col * cell + cell / 2, y);

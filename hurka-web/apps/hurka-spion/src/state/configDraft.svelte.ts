@@ -1,6 +1,6 @@
 import { readPref, writePref } from 'hurka-uniforma/lib/prefs/prefs';
 import * as v from 'valibot';
-import type { TextChange } from '../lib/config/configEdit';
+import type { TextChange } from '../lib/yaml/yamlEdit';
 
 const PREF = 'config';
 

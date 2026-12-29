@@ -1,30 +1,42 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type ComponentProps } from 'svelte';
   import Segmented from 'hurka-uniforma/components/fields/Segmented';
+  import SelectField from 'hurka-uniforma/components/fields/SelectField';
   import Switch from 'hurka-uniforma/components/fields/Switch';
   import TextField from 'hurka-uniforma/components/fields/TextField';
   import PrinterStatusLabel from 'hurka-uniforma/components/spooler/PrinterStatusLabel';
+  import { codePageOptions } from 'hurka-uniforma/lib/spooler/codePages';
   import { PAPER_SIZES } from 'hurka-uniforma/lib/spooler/paper';
   import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
   import type { PrinterField } from '../../lib/config/config';
+  import type { PrinterForm } from '../../lib/config/configFile';
   import { parseBoolean } from '../../lib/yaml/yamlScalar';
+  import CodePageFields from './CodePageFields.svelte';
   import DeviceField from './DeviceField.svelte';
-
-  type Values = Record<PrinterField, string>;
 
   interface Props {
     index: number;
-    values: Values | null;
+    values: PrinterForm | null;
     running: Printer | null;
     targeted: boolean;
     unusedUsbDevice: string;
     errorAt: (field: PrinterField) => string | undefined;
     onChange: (field: PrinterField, value: string | boolean) => void;
+    codePageList: Omit<ComponentProps<typeof CodePageFields>, 'pages'>;
     onRemove: (() => void) | null;
   }
 
-  let { index, values, running, targeted, unusedUsbDevice, errorAt, onChange, onRemove }: Props =
-    $props();
+  let {
+    index,
+    values,
+    running,
+    targeted,
+    unusedUsbDevice,
+    errorAt,
+    onChange,
+    codePageList,
+    onRemove,
+  }: Props = $props();
 
   const PAPERS = Object.entries(PAPER_SIZES).map(([value, size]) => ({
     value,
@@ -34,7 +46,7 @@
   }));
   const PAPER_OPTIONS = [...PAPERS, { value: 'other', label: 'Other', disabled: true }] as const;
 
-  const paperOf = (values: Values) =>
+  const paperOf = (values: PrinterForm) =>
     PAPERS.find((p) => p.columns === values.characters_per_line && p.dots === values.dots_per_line)
       ?.value ?? 'other';
 
@@ -47,7 +59,7 @@
     onChange('dots_per_line', paper.dots);
   };
 
-  const field = (values: Values, name: PrinterField) => ({
+  const field = (values: PrinterForm, name: PrinterField) => ({
     value: values[name],
     error: errorAt(name),
     onChange: (value: string) => onChange(name, value),
@@ -86,6 +98,25 @@
       <TextField label="Dots per line" numeric {...field(values, 'dots_per_line')} />
       <TextField label="Feed after text, lines" numeric {...field(values, 'feed_lines')} />
     </div>
+    <CodePageFields pages={values.code_pages} {...codePageList} />
+    {#if values.code_pages?.length !== 0 || errorAt('code_page')}
+      <SelectField
+        label="Default code page"
+        options={codePageOptions(values.code_page_choices)}
+        error={errorAt('code_page')}
+        bind:value={() => values.code_page, (name) => onChange('code_page', name)}
+      />
+    {/if}
+    {#if values.code_pages?.length !== 0 || values.cancel_kanji}
+      <Switch
+        label="Turn off Chinese and Japanese mode"
+        help="If letters with diacritics print as Chinese characters. Other printers can print a dot instead."
+        error={errorAt('cancel_kanji')}
+        bind:checked={
+          () => parseBoolean(values.cancel_kanji) ?? false, (on) => onChange('cancel_kanji', on)
+        }
+      />
+    {/if}
     <Switch
       label="Reset before text jobs"
       help="Only for ESC/POS printers."

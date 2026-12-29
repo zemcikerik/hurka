@@ -42,11 +42,13 @@ Choose a printer, prepare the content in one of the tabs and print it. The line 
 
 Text is wrapped to the line width and can be aligned left, center or right.
 
-| Print as     | Description                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Automatic    | Printer font for plain ASCII, image for anything else.                                                           |
-| Printer font | Fast, but ASCII only. Other characters are replaced, such as `č` with `c` and `€` with `EUR`, or `?` if unknown. |
-| Image        | Keeps diacritics and symbols.                                                                                    |
+| Print as     | Description                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Automatic    | Printer font if the code page has all characters, image otherwise. Always an image for right-to-left text, such as Hebrew or Arabic.  |
+| Printer font | Fast, but only with the characters of the code page. Others are replaced, such as `č` with `c` and `€` with `EUR`, or `?` if unknown. |
+| Image        | Keeps diacritics and symbols.                                                                                                         |
+
+Only ASCII is available until the printer has others configured, see [code pages](../../../hurka-tlacic/README.md#code-pages).
 
 ### Images
 
@@ -103,7 +105,7 @@ Any text or link, encoded as UTF-8. The error correction is low, medium (default
 | Content                                      | Sent as                                           |
 | -------------------------------------------- | ------------------------------------------------- |
 | Text in the printer font                     | `text` job                                        |
-| Same, with a cut or reset override           | `raw` job with ASCII text and ESC/POS commands    |
+| Same, with a cut or reset override           | `raw` job with encoded text and ESC/POS commands  |
 | Images, Markdown, codes and text as an image | `raw` job with ESC/POS raster graphics (`GS v 0`) |
 
 Every print has an `Idempotency-Key`. If the response is lost, printing the same content again reuses the key, so it is not printed twice. This lasts until the page is reloaded.

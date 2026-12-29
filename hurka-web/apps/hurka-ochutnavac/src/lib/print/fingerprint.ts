@@ -12,6 +12,7 @@ function hash(bytes: Uint8Array): string {
 }
 
 export function fingerprint(print: PreparedPrint): string {
-  const bytes = print.kind === 'text' ? new TextEncoder().encode(print.text) : print.data;
+  const bytes =
+    print.kind === 'text' ? new TextEncoder().encode(JSON.stringify(print.content)) : print.data;
   return [print.printerId, print.kind, bytes.length, hash(bytes)].join(' ');
 }

@@ -1,10 +1,19 @@
-import { isAlias, isScalar, LineCounter, parseDocument, type Document, type YAMLMap } from 'yaml';
+import {
+  isAlias,
+  isMap,
+  isScalar,
+  isSeq,
+  LineCounter,
+  parseDocument,
+  type Document,
+  type YAMLMap,
+} from 'yaml';
 import type { Path, Problem } from './problem';
-import { isNull, scalarText } from './yamlScalar';
+import { isNull, isUnset, scalarText } from './yamlScalar';
 
-/** Reads the values of a YAML text and collects every problem on the way. */
 export class YamlReader {
   readonly problems: Problem[];
+  readonly warnings: Problem[] = [];
   private readonly doc: Document.Parsed;
   private readonly lines = new LineCounter();
 
@@ -21,14 +30,16 @@ export class YamlReader {
     return this.resolve(this.doc.contents);
   }
 
-  /** The node itself, or the one that an alias stands for. */
   resolve(node: unknown): unknown {
     return isAlias(node) ? node.resolve(this.doc) : node;
   }
 
   report(path: Path, node: unknown, message: string): void {
-    const range = (node as { range?: [number, number, number] | null } | null | undefined)?.range;
-    this.problems.push({ message, path, line: range ? this.lineAt(range[0]) : null });
+    this.problems.push({ message, path, line: this.lineOf(node) });
+  }
+
+  warn(path: Path, node: unknown, message: string): void {
+    this.warnings.push({ message, path, line: this.lineOf(node) });
   }
 
   checkKeys(map: YAMLMap, path: Path, allowed: readonly string[]): void {
@@ -81,6 +92,69 @@ export class YamlReader {
       this.report([...path, key], node, `${key} must be ${expected}.`);
     }
     return value;
+  }
+
+  optional<T>(map: YAMLMap, key: string, fallback: T, parse: () => T | null): T | null {
+    return isUnset(this.field(map, key)) ? fallback : parse();
+  }
+
+  texts<K extends string>(map: YAMLMap, keys: readonly K[]): Record<K, string> {
+    return Object.fromEntries(keys.map((key) => [key, this.text(map, key)])) as Record<K, string>;
+  }
+
+  optionalList(
+    root: YAMLMap,
+    key: string,
+    path: Path = [],
+  ): { nodes: unknown[]; editable: boolean } {
+    const raw = this.rawField(root, key);
+    if (isUnset(raw)) {
+      return { nodes: [], editable: true };
+    }
+    const list = this.resolve(raw);
+    if (isScalar(list) && isNull(list)) {
+      return { nodes: [], editable: false };
+    }
+    if (!isSeq(list)) {
+      this.report([...path, key], raw, `${key} must be a list.`);
+      return { nodes: [], editable: false };
+    }
+    return { nodes: list.items, editable: !isAlias(raw) };
+  }
+
+  mappings<K extends string, T>(
+    nodes: unknown[],
+    listPath: Path,
+    label: string,
+    fields: readonly [K, K, ...K[]],
+    parse: (entry: YAMLMap, path: Path, earlier: readonly T[]) => T | null,
+  ): { items: T[]; forms: (Record<K, string> | null)[] } {
+    const items: T[] = [];
+    const forms: (Record<K, string> | null)[] = [];
+    for (const [i, item] of nodes.entries()) {
+      const path = [...listPath, i];
+      const entry = this.resolve(item);
+      if (!isMap(entry)) {
+        this.report(
+          path,
+          entry,
+          `${label} ${i + 1} must be a mapping with ${fields[0]} and ${fields[1]}.`,
+        );
+        forms.push(null);
+        continue;
+      }
+      forms.push(isAlias(item) ? null : this.texts(entry, fields));
+      const parsed = parse(entry, path, items);
+      if (parsed !== null) {
+        items.push(parsed);
+      }
+    }
+    return { items, forms };
+  }
+
+  private lineOf(node: unknown): number | null {
+    const range = (node as { range?: [number, number, number] | null } | null | undefined)?.range;
+    return range ? this.lineAt(range[0]) : null;
   }
 
   private lineAt(offset: number): number {

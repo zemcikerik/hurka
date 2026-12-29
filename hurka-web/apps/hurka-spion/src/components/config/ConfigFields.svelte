@@ -2,11 +2,10 @@
   import TextField from 'hurka-uniforma/components/fields/TextField';
   import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
   import { addPrinter, unusedUsbDevice } from '../../lib/config/addPrinter';
-  import { appendItem } from '../../lib/config/appendItem';
-  import { MAX_PRINTERS, type AccessList, type ValueList } from '../../lib/config/config';
-  import { removeItem, setValue, type TextChange } from '../../lib/config/configEdit';
+  import { MAX_PRINTERS, type CodePageField, type ValueList } from '../../lib/config/config';
   import type { ConfigForm } from '../../lib/config/configFile';
   import type { Path, Problem } from '../../lib/yaml/problem';
+  import { appendItem, removeItem, setValue, type TextChange } from '../../lib/yaml/yamlEdit';
   import PrinterFields from './PrinterFields.svelte';
   import SecretGenerator from './SecretGenerator.svelte';
   import UserFields from './UserFields.svelte';
@@ -15,12 +14,13 @@
   interface Props {
     form: ConfigForm;
     problems: Problem[];
+    warnings: Problem[];
     running: Printer[] | null;
     targetId: string | null;
     onEdit: (change: TextChange) => void;
   }
 
-  let { form, problems, running, targetId, onEdit }: Props = $props();
+  let { form, problems, warnings, running, targetId, onEdit }: Props = $props();
 
   const LISTEN_ADDRESSES = ['127.0.0.1', '0.0.0.0'];
 
@@ -29,20 +29,29 @@
 
   const set = (path: Path, value: string | boolean) =>
     onEdit((text) => setValue(text, path, value));
-  const errorAt = (...path: Path) =>
-    problems.find((p) => path.every((key, i) => p.path[i] === key))?.message;
-  const removeEntry = (key: AccessList, index: number) => {
-    const last = form[key]?.length === 1;
-    onEdit((text) => removeItem(text, last ? [key] : [key, index]));
-  };
+  const messageAt = (list: Problem[], path: Path) =>
+    list.find((p) => path.every((key, i) => p.path[i] === key))?.message;
+  const errorAt = (...path: Path) => messageAt(problems, path);
+  const remove = (path: Path) => onEdit((text) => removeItem(text, path));
   const valueList = (key: ValueList) => ({
     field: key,
     values: form[key],
     errorAt: (i: number) => errorAt(key, i),
     onChange: (i: number, value: string) => set([key, i], value.trim()),
-    onAdd: () => onEdit((text) => appendItem(text, key, '')),
-    onRemove: (i: number) => removeEntry(key, i),
+    onAdd: () => onEdit((text) => appendItem(text, [key], '')),
+    onRemove: (i: number) => remove([key, i]),
   });
+  const codePageList = (printer: number) => {
+    const list = ['printers', printer, 'code_pages'];
+    return {
+      errorAt: (i: number, field: CodePageField) => errorAt(...list, i, field),
+      warningAt: (i: number, field: CodePageField) => messageAt(warnings, [...list, i, field]),
+      onChange: (i: number, field: CodePageField, value: string) => set([...list, i, field], value),
+      onAdd: () =>
+        onEdit((text) => appendItem(text, list, { name: '', number: '', description: '' })),
+      onRemove: (i: number) => remove([...list, i]),
+    };
+  };
 </script>
 
 <div class="vstack gap-3">
@@ -55,9 +64,8 @@
       unusedUsbDevice={freeUsbDevice}
       errorAt={(field) => errorAt('printers', i, field)}
       onChange={(field, value) => set(['printers', i, field], value)}
-      onRemove={
-        printers.length > 1 ? () => onEdit((text) => removeItem(text, ['printers', i])) : null
-      }
+      codePageList={codePageList(i)}
+      onRemove={printers.length > 1 ? () => remove(['printers', i]) : null}
     />
   {/each}
   {#if !extendable}
@@ -97,8 +105,8 @@
       {users}
       errorAt={(i, field) => errorAt('users', i, field)}
       onChange={(i, field, value) => set(['users', i, field], value)}
-      onAdd={() => onEdit((text) => appendItem(text, 'users', { name: '', password_bcrypt: '' }))}
-      onRemove={(i) => removeEntry('users', i)}
+      onAdd={() => onEdit((text) => appendItem(text, ['users'], { name: '', password_bcrypt: '' }))}
+      onRemove={(i) => remove(['users', i])}
     />
     <ValueListFields
       title="Tokens"

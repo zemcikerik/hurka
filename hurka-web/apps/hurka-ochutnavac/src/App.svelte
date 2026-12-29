@@ -100,7 +100,7 @@
       <section>
         <ContentTabs {kind} onChange={selectKind}>
           {#if kind === 'text'}
-            <TextControls job={jobs.text} />
+            <TextControls job={jobs.text} {printer} />
           {:else if kind === 'image'}
             <ImageControls job={jobs.image} dots={settings.dots} />
           {:else if kind === 'markdown'}

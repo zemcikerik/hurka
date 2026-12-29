@@ -8,7 +8,7 @@ enum class PrinterStatus { checking, ready, offline, printing, stalled, error };
 [[nodiscard]] std::string_view name(PrinterStatus status);
 
 struct PrinterState {
-    Printer printer;
+    const Printer* printer; // owned by the spool
     PrinterStatus status;
     std::string error;
     bool paused;

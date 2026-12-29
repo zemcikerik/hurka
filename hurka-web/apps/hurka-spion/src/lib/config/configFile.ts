@@ -1,14 +1,22 @@
 import { isAlias, isMap, isScalar, isSeq, type YAMLMap } from 'yaml';
+import { ASCII_CODE_PAGE } from 'hurka-uniforma/lib/spooler/codePages';
 import type { Path, Problem } from '../yaml/problem';
 import { YamlReader } from '../yaml/yamlReader';
 import { isNull, isUnset, parseBoolean, parseInteger, scalarText } from '../yaml/yamlScalar';
 import { isIpAddress, PASSWORD_HASH, USER_NAME, VALUE_FORMATS } from './accessFormat';
+import { codePageNameWarning } from './codePageNames';
 import {
+  CODE_PAGE_FIELDS,
   LIMITS,
+  MAX_CODE_PAGES,
+  MAX_DESCRIPTION_BYTES,
   MAX_PRINTERS,
   PRINTER_FIELDS,
+  PRINTER_KEYS,
   USER_FIELDS,
   type AccessList,
+  type CodePageConfig,
+  type CodePageField,
   type Config,
   type PrinterConfig,
   type PrinterField,
@@ -20,20 +28,27 @@ import { isDevice, SIMULATED_DEVICE } from './device';
 
 type ListForm<T> = T[] | null;
 
+export interface PrinterForm extends Record<PrinterField, string> {
+  code_pages: ListForm<Record<CodePageField, string> | null>;
+  code_page_choices: { name: string; description: string }[];
+}
+
 export interface ConfigForm extends Record<ValueList, ListForm<string>> {
   listen: string;
   port: string;
-  printers: (Record<PrinterField, string> | null)[];
+  printers: (PrinterForm | null)[];
   extendable: boolean;
   users: ListForm<Record<UserField, string> | null>;
 }
 
 interface ParsedConfig {
   problems: Problem[];
+  warnings: Problem[];
   form: ConfigForm | null;
   config: Config | null;
 }
 
+const CODE_PAGE_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const PRINTER_ID = /^[a-z][a-z0-9_-]{0,31}$/;
 
 class ConfigReader {
@@ -44,15 +59,15 @@ class ConfigReader {
   }
 
   read(): ParsedConfig {
-    const { problems } = this.yaml;
+    const { problems, warnings } = this.yaml;
     if (problems.length > 0) {
-      return { problems, form: null, config: null };
+      return { problems, warnings, form: null, config: null };
     }
 
     const root = this.yaml.root();
     if (!isMap(root)) {
       this.yaml.report([], root, 'Expected listen, port and printers at the top level.');
-      return { problems, form: null, config: null };
+      return { problems, warnings, form: null, config: null };
     }
     this.yaml.checkKeys(
       root,
@@ -81,7 +96,7 @@ class ConfigReader {
       problems.length > 0 || port === null || listen === null
         ? null
         : { listen, port, printers, ...access.config };
-    return { problems, form, config };
+    return { problems, warnings, form, config };
   }
 
   private integer(map: YAMLMap, path: Path, key: keyof typeof LIMITS): number | null {
@@ -100,7 +115,7 @@ class ConfigReader {
   private matching(
     map: YAMLMap,
     path: Path,
-    key: 'listen' | PrinterField | UserField,
+    key: 'listen' | PrinterField | UserField | CodePageField,
     isValid: (text: string) => boolean,
     expected: string,
   ) {
@@ -140,8 +155,9 @@ class ConfigReader {
         forms.push(null);
         continue;
       }
-      forms.push(isAlias(item) ? null : this.printerForm(entry));
-      const printer = this.printer(entry, path);
+      const codePages = this.codePages(entry, path);
+      forms.push(isAlias(item) ? null : this.printerForm(entry, codePages.form, codePages.choices));
+      const printer = this.printer(entry, path, codePages.items, codePages.choices);
       if (!printer) {
         continue;
       }
@@ -175,25 +191,9 @@ class ConfigReader {
     };
   }
 
-  private optionalList(root: YAMLMap, key: string): { nodes: unknown[]; editable: boolean } {
-    const raw = this.yaml.rawField(root, key);
-    if (isUnset(raw)) {
-      return { nodes: [], editable: true };
-    }
-    const list = this.yaml.resolve(raw);
-    if (isScalar(list) && isNull(list)) {
-      return { nodes: [], editable: false };
-    }
-    if (!isSeq(list)) {
-      this.yaml.report([key], raw, `${key} must be a list.`);
-      return { nodes: [], editable: false };
-    }
-    return { nodes: list.items, editable: !isAlias(raw) };
-  }
-
   private values(root: YAMLMap, key: ValueList): { items: string[]; form: ListForm<string> } {
     const { pattern, expected } = VALUE_FORMATS[key];
-    const { nodes, editable } = this.optionalList(root, key);
+    const { nodes, editable } = this.yaml.optionalList(root, key);
     const items = nodes.map((item, i) => {
       const node = this.yaml.resolve(item);
       const value = isScalar(node) && !isNull(node) ? scalarText(node) : '';
@@ -206,35 +206,15 @@ class ConfigReader {
   }
 
   private users(root: YAMLMap): { items: UserConfig[]; form: ConfigForm['users'] } {
-    const { nodes, editable } = this.optionalList(root, 'users');
-    const items: UserConfig[] = [];
-    const forms: (Record<UserField, string> | null)[] = [];
-    for (const [i, item] of nodes.entries()) {
-      const path = ['users', i];
-      const entry = this.yaml.resolve(item);
-      if (!isMap(entry)) {
-        this.yaml.report(
-          path,
-          entry,
-          `User ${i + 1} must be a mapping with name and password_bcrypt.`,
-        );
-        forms.push(null);
-        continue;
-      }
-      forms.push(isAlias(item) ? null : this.userForm(entry));
-      const user = this.user(entry, path);
-      if (user) {
-        items.push(user);
-      }
-    }
+    const { nodes, editable } = this.yaml.optionalList(root, 'users');
+    const { items, forms } = this.yaml.mappings(
+      nodes,
+      ['users'],
+      'User',
+      USER_FIELDS,
+      (entry, path) => this.user(entry, path),
+    );
     return { items, form: editable ? forms : null };
-  }
-
-  private userForm(entry: YAMLMap): Record<UserField, string> {
-    return {
-      name: this.yaml.text(entry, 'name'),
-      password_bcrypt: this.yaml.text(entry, 'password_bcrypt'),
-    };
   }
 
   private user(entry: YAMLMap, path: Path): UserConfig | null {
@@ -278,14 +258,108 @@ class ConfigReader {
     }
   }
 
-  private printerForm(entry: YAMLMap): Record<PrinterField, string> {
-    return Object.fromEntries(
-      PRINTER_FIELDS.map((key) => [key, this.yaml.text(entry, key)]),
-    ) as Record<PrinterField, string>;
+  private printerForm(
+    entry: YAMLMap,
+    code_pages: PrinterForm['code_pages'],
+    code_page_choices: PrinterForm['code_page_choices'],
+  ): PrinterForm {
+    const fields = this.yaml.texts(entry, PRINTER_FIELDS);
+    return {
+      ...fields,
+      code_page: fields.code_page || ASCII_CODE_PAGE,
+      code_pages,
+      code_page_choices,
+    };
   }
 
-  private printer(entry: YAMLMap, path: Path): PrinterConfig | null {
-    this.yaml.checkKeys(entry, path, PRINTER_FIELDS);
+  private codePage(
+    entry: YAMLMap,
+    path: Path,
+    choices: PrinterForm['code_page_choices'],
+  ): string | null {
+    return this.yaml.optional(entry, 'code_page', ASCII_CODE_PAGE, () =>
+      this.matching(
+        entry,
+        path,
+        'code_page',
+        (text) => text === ASCII_CODE_PAGE || choices.some(({ name }) => name === text),
+        'ascii or one of the code_pages of the printer',
+      ),
+    );
+  }
+
+  private codePages(
+    entry: YAMLMap,
+    path: Path,
+  ): {
+    items: CodePageConfig[];
+    form: PrinterForm['code_pages'];
+    choices: PrinterForm['code_page_choices'];
+  } {
+    const { nodes, editable } = this.yaml.optionalList(entry, 'code_pages', path);
+    const listPath = [...path, 'code_pages'];
+    if (nodes.length > MAX_CODE_PAGES) {
+      this.yaml.report(listPath, entry, `code_pages can have up to ${MAX_CODE_PAGES} entries.`);
+    }
+    const names = new Set(['', ASCII_CODE_PAGE]);
+    const choices: PrinterForm['code_page_choices'] = [];
+    const parse = (page: YAMLMap, pagePath: Path, earlier: readonly CodePageConfig[]) => {
+      const { name, description } = this.yaml.texts(page, CODE_PAGE_FIELDS);
+      if (!names.has(name)) {
+        names.add(name);
+        choices.push({ name, description });
+      }
+      const parsed = this.codePageEntry(page, pagePath);
+      if (parsed && earlier.some((p) => p.name === parsed.name)) {
+        this.yaml.report([...pagePath, 'name'], page, `Duplicate code page: ${parsed.name}.`);
+      }
+      return parsed;
+    };
+    const { items, forms } = this.yaml.mappings(
+      nodes,
+      listPath,
+      'Code page',
+      CODE_PAGE_FIELDS,
+      parse,
+    );
+    return { items, form: editable ? forms : null, choices };
+  }
+
+  private codePageEntry(page: YAMLMap, path: Path): CodePageConfig | null {
+    this.yaml.checkKeys(page, path, CODE_PAGE_FIELDS);
+    const name = this.matching(
+      page,
+      path,
+      'name',
+      (text) => CODE_PAGE_NAME.test(text) && text !== ASCII_CODE_PAGE,
+      'a lowercase code page name, such as cp852, except ascii',
+    );
+    const warning = name === null ? null : codePageNameWarning(name);
+    if (warning !== null) {
+      this.yaml.warn([...path, 'name'], this.yaml.field(page, 'name'), warning);
+    }
+    const number = this.integer(page, path, 'number');
+    const description = this.yaml.optional(page, 'description', '', () =>
+      this.matching(
+        page,
+        path,
+        'description',
+        (text) => new TextEncoder().encode(text).length <= MAX_DESCRIPTION_BYTES,
+        `a text of at most ${MAX_DESCRIPTION_BYTES} bytes`,
+      ),
+    );
+    return name === null || number === null || description === null
+      ? null
+      : { name, number, description };
+  }
+
+  private printer(
+    entry: YAMLMap,
+    path: Path,
+    code_pages: CodePageConfig[],
+    choices: PrinterForm['code_page_choices'],
+  ): PrinterConfig | null {
+    this.yaml.checkKeys(entry, path, PRINTER_KEYS);
     const id = this.matching(
       entry,
       path,
@@ -305,6 +379,10 @@ class ConfigReader {
     const feed_lines = this.integer(entry, path, 'feed_lines');
     const initialize = this.boolean(entry, path, 'initialize');
     const cash_drawer = this.boolean(entry, path, 'cash_drawer');
+    const cancel_kanji = this.yaml.optional(entry, 'cancel_kanji', false, () =>
+      this.boolean(entry, path, 'cancel_kanji'),
+    );
+    const code_page = this.codePage(entry, path, choices);
     if (
       id === null ||
       device === null ||
@@ -312,7 +390,9 @@ class ConfigReader {
       dots_per_line === null ||
       feed_lines === null ||
       initialize === null ||
-      cash_drawer === null
+      cash_drawer === null ||
+      cancel_kanji === null ||
+      code_page === null
     ) {
       return null;
     }
@@ -324,6 +404,9 @@ class ConfigReader {
       feed_lines,
       initialize,
       cash_drawer,
+      cancel_kanji,
+      code_page,
+      code_pages,
     };
   }
 }

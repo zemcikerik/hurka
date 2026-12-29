@@ -11,6 +11,11 @@ import {
   type SubmitOptions,
 } from './httpClient';
 
+export interface TextContent {
+  text: string;
+  code_page?: string;
+}
+
 interface SubmittedJob extends Job {
   replayed: boolean;
 }
@@ -21,7 +26,11 @@ export interface ApiClient {
   getJob: (id: string, options?: RequestOptions) => Promise<Job>;
   cancelJob: (id: string, options?: RequestOptions) => Promise<Job>;
   setPaused: (printer: string, paused: boolean, options?: RequestOptions) => Promise<Printer>;
-  submitText: (printer: string, text: string, options?: SubmitOptions) => Promise<SubmittedJob>;
+  submitText: (
+    printer: string,
+    content: TextContent,
+    options?: SubmitOptions,
+  ) => Promise<SubmittedJob>;
   submitRaw: (
     printer: string,
     bytes: Uint8Array<ArrayBuffer>,
@@ -91,10 +100,10 @@ export function createApiClient(options: HttpClientOptions): ApiClient {
       const { data } = await http.requestJson({ ...options, ...EMPTY_JSON, method: 'POST', path });
       return parse(PrinterSchema, data, 'printer');
     },
-    submitText(printer, text, options) {
+    submitText(printer, content, options) {
       return submit(printer, 'jobs', {
         ...options,
-        body: JSON.stringify({ text }),
+        body: JSON.stringify(content),
         contentType: JSON_TYPE,
       });
     },

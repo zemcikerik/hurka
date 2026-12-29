@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
-  import type { TextChange } from '../../lib/config/configEdit';
+  import type { TextChange } from '../../lib/yaml/yamlEdit';
   import { parseConfig } from '../../lib/config/configFile';
   import ConfigBar from './ConfigBar.svelte';
   import ConfigChanges from './ConfigChanges.svelte';
@@ -23,7 +23,7 @@
   const CONTEXT_LINES = 2;
 
   let editor: HTMLTextAreaElement;
-  const { problems, form, config } = $derived(parseConfig(text));
+  const { problems, warnings, form, config } = $derived(parseConfig(text));
 
   let formRevision = $state(0);
   const replaceYaml = (change: TextChange) => {
@@ -45,14 +45,14 @@
   <div>
     {#if form}
       {#key formRevision}
-        <ConfigFields {form} {problems} {running} {targetId} {onEdit} />
+        <ConfigFields {form} {problems} {warnings} {running} {targetId} {onEdit} />
       {/key}
     {:else}
       <p class="hk-panel mb-0">The fields return once the text is valid YAML again.</p>
     {/if}
   </div>
   <div class="sp-config-side">
-    <ConfigProblems {problems} onShowLine={showLine} />
+    <ConfigProblems {problems} {warnings} onShowLine={showLine} />
     <div>
       <label class="form-label" for={editorId}>YAML</label>
       <textarea

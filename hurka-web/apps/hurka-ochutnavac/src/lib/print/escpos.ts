@@ -1,10 +1,13 @@
+import type { CodePage } from 'hurka-uniforma/lib/spooler/codePages';
 import type { MonoBitmap } from '../raster/bitmap';
-import { isPrintableAscii } from '../text/ascii';
+import { createCharacterSet } from '../text/characterSet';
 
 export const DEFAULT_BAND_HEIGHT = 128;
 
 const NO_BYTES = new Uint8Array(0);
+const LINE_FEED = Uint8Array.of(0x0a);
 const ESC_INIT = Uint8Array.of(0x1b, 0x40);
+const CANCEL_KANJI = Uint8Array.of(0x1c, 0x2e);
 export const CUT_PARTIAL = Uint8Array.of(0x1d, 0x56, 0x42, 0x00);
 
 export function feedLines(lines: number): Uint8Array {
@@ -67,6 +70,10 @@ export interface RasterOptions extends FinishOptions {
   bandHeight?: number;
 }
 
+interface TextOptions extends FinishOptions {
+  cancelKanji: boolean;
+}
+
 function finishJob(chunks: readonly Uint8Array[], options: FinishOptions): Uint8Array<ArrayBuffer> {
   return concatBytes([
     options.initialize ? ESC_INIT : NO_BYTES,
@@ -85,14 +92,13 @@ export function encodeRaster(bitmap: MonoBitmap, options: RasterOptions): Uint8A
 
 export function encodeTextRaw(
   lines: readonly string[],
-  options: FinishOptions,
+  codePage: CodePage | null,
+  options: TextOptions,
 ): Uint8Array<ArrayBuffer> {
-  const encoder = new TextEncoder();
-  const chunks = lines.map((line) => {
-    if (!isPrintableAscii(line)) {
-      throw new RangeError('Raw text must be printable ASCII');
-    }
-    return encoder.encode(line + '\n');
-  });
-  return finishJob(chunks, options);
+  const { encode } = createCharacterSet(codePage?.characters);
+  const select = codePage
+    ? [options.cancelKanji ? CANCEL_KANJI : NO_BYTES, Uint8Array.of(0x1b, 0x74, codePage.number)]
+    : [];
+  const chunks = lines.flatMap((line) => [encode(line), LINE_FEED]);
+  return finishJob([...select, ...chunks], options);
 }

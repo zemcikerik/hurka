@@ -1,5 +1,5 @@
-import { appendItem } from './appendItem';
-import { DEFAULT_PRINTER, type PrinterConfig } from './config';
+import { appendItem } from '../yaml/yamlEdit';
+import { DEFAULT_PRINTER, printerEntry, type PrinterConfig } from './config';
 import type { ConfigForm } from './configFile';
 import { usbDevice } from './device';
 
@@ -27,5 +27,5 @@ export function addPrinter(text: string, existing: ConfigForm['printers']): stri
     device: unusedUsbDevice(existing),
     ...DEFAULT_PRINTER,
   };
-  return appendItem(text, 'printers', printer);
+  return appendItem(text, ['printers'], printerEntry(printer));
 }

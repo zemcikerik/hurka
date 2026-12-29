@@ -59,7 +59,7 @@ private:
     };
 
     struct Worker {
-        Printer printer;
+        const Printer* printer = nullptr; // in printers
         PrinterStatus status = PrinterStatus::checking;
         std::string error;
         bool paused = false;

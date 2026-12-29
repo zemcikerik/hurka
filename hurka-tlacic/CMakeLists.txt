@@ -23,6 +23,7 @@ add_executable(hurka
     src/api/requests.cpp
     src/api/routes.cpp
     src/config/config.cpp
+    src/printing/code_pages.cpp
     src/printing/device.cpp
     src/printing/encoding.cpp
     src/printing/file_output.cpp
@@ -36,6 +37,7 @@ add_executable(hurka
     src/spool/spool.cpp
     src/storage/data_dir.cpp
     src/util/bcrypt.cpp
+    src/util/iconv.cpp
     src/util/posix.cpp
     src/util/text.cpp
 )

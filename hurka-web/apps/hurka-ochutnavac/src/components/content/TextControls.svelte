@@ -1,12 +1,18 @@
 <script lang="ts">
   import Segmented from 'hurka-uniforma/components/fields/Segmented';
+  import SelectField from 'hurka-uniforma/components/fields/SelectField';
+  import { codePageLabel, codePageOptions } from 'hurka-uniforma/lib/spooler/codePages';
+  import type { Printer } from 'hurka-uniforma/lib/spooler/printer';
   import { plural } from 'hurka-uniforma/lib/util/format';
   import { ALIGNMENTS } from '../../lib/text/alignment';
-  import { unsupportedChars } from '../../lib/text/ascii';
-  import type { TextJob, TextMode } from '../../state/content/textJob.svelte';
+  import {
+    PRINTER_CODE_PAGE,
+    type TextJob,
+    type TextMode,
+  } from '../../state/content/textJob.svelte';
   import InkDarknessField from './InkDarknessField.svelte';
 
-  let { job }: { job: TextJob } = $props();
+  let { job, printer }: { job: TextJob; printer: Printer | null } = $props();
   const id = $props.id();
 
   const MODES: { value: TextMode; label: string }[] = [
@@ -27,8 +33,18 @@
   };
 
   const { state: text, effectiveMode, replacements } = $derived(job);
+  const codePages = $derived.by(() => {
+    if (!printer || printer.code_pages.length === 0) {
+      return null;
+    }
+    const { code_page, code_pages } = printer;
+    return [
+      { value: PRINTER_CODE_PAGE, label: `Like Tlačič: ${codePageLabel(code_page, code_pages)}` },
+      ...codePageOptions(code_pages),
+    ];
+  });
   const unsupported = $derived.by(() => {
-    const chars = unsupportedChars(text.content);
+    const chars = job.unsupported;
     const listed = chars.slice(0, MAX_LISTED_CHARS).map(displayChar).join(' ');
     return chars.length > MAX_LISTED_CHARS ? `${listed} …` : listed;
   });
@@ -53,6 +69,14 @@
     <Segmented label="Alignment" options={ALIGNMENTS} bind:value={job.state.alignment} />
     <Segmented label="Print as" options={MODES} bind:value={job.state.mode} />
   </div>
+
+  {#if text.mode !== 'image' && codePages}
+    <SelectField
+      label="Code page"
+      options={codePages}
+      bind:value={() => job.codePageChoice, (name) => (text.codePage = name)}
+    />
+  {/if}
 
   {#if text.mode === 'auto' && effectiveMode === 'image'}
     <div class="alert alert-info m-0">

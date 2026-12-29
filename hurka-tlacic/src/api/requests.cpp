@@ -61,17 +61,22 @@ std::string idempotency_key(const Request& req) {
     return key;
 }
 
-std::string parse_text(const Request& req) {
+struct TextRequest {
+    std::string text;
+    std::optional<std::string> code_page;
+};
+
+TextRequest parse_text(const Request& req) {
     const auto reject = [] {
-        throw RequestError(400, "Expected a JSON object with a text string");
+        throw RequestError(400, "Expected a JSON object with a text string and an optional code_page string");
     };
 
-    bool named = false;
+    std::set<std::string> unused{"text", "code_page"};
 
     const auto check = [&](const int depth, const Json::parse_event_t event, const Json& parsed) {
         using enum Json::parse_event_t;
         if (event == array_start || (event == object_start && depth > 0) ||
-            (event == key && (parsed != "text" || std::exchange(named, true)))) {
+            (event == key && unused.erase(parsed.get<std::string>()) == 0)) {
             reject();
         }
 
@@ -79,11 +84,16 @@ std::string parse_text(const Request& req) {
     };
 
     auto body = Json::parse(req.body, check, false);
-    if (!body.is_object() || !body.contains("text") || !body["text"].is_string()) {
+    const auto is_string = [&](const char* const name) { return body.contains(name) && body[name].is_string(); };
+    if (!body.is_object() || !is_string("text") || (body.contains("code_page") && !is_string("code_page"))) {
         reject();
     }
 
-    return std::move(body["text"].get_ref<std::string&>());
+    TextRequest request{std::move(body["text"].get_ref<std::string&>()), {}};
+    if (body.contains("code_page")) {
+        request.code_page = std::move(body["code_page"].get_ref<std::string&>());
+    }
+    return request;
 }
 
 Json control_body(const Request& req, const std::initializer_list<std::string_view> fields) {
@@ -169,10 +179,11 @@ JobRequest print_job(const Printer& printer, const Request& req) {
         throw RequestError(415, "Expected application/json or application/octet-stream");
     }
 
-    const auto text = parse_text(req);
+    const auto [text, code_page] = parse_text(req);
+    const auto content = code_page ? text + '\0' + *code_page : text;
 
     try {
-        return make_job(printer, key, "text", receipt_bytes(printer, text), text);
+        return make_job(printer, key, "text", receipt_bytes(printer, code_page.value_or(printer.code_page), text), content);
     } catch (const std::invalid_argument& e) {
         throw RequestError(400, e.what());
     }

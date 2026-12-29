@@ -38,7 +38,7 @@ Spool::Spool(std::vector<Printer> config) : printers(std::move(config)) {
         }
 
         auto& worker = workers[printer.id];
-        worker.printer = printer;
+        worker.printer = &printer;
         worker.paused = store.paused(printer.id);
     }
 
@@ -200,7 +200,7 @@ PrinterState Spool::read_state(const Worker& worker) const {
     PrinterState state{worker.printer, worker.status, worker.error, worker.paused, {}};
 
     try {
-        state.queued = store.queued(worker.printer.id);
+        state.queued = store.queued(worker.printer->id);
     } catch (const std::runtime_error&) {
     }
 
@@ -269,7 +269,7 @@ Spool::Outcome Spool::print(Output& output, JobStore::Claim job, Worker& worker)
         return {job.id, JobStatus::completed, {}, {}};
     }
 
-    auto ending = ending_bytes(worker.printer.feed_lines, bytes, sent.bytes,
+    auto ending = ending_bytes(worker.printer->feed_lines, bytes, sent.bytes,
                                sent.error.empty() ? 0 : output.uncertain_bytes(), padding_size(job.ending));
     if (!worker.activity.cancelled) {
         return {job.id, JobStatus::failed, sent.error, std::move(ending)};
@@ -283,7 +283,7 @@ Spool::Outcome Spool::print(Output& output, JobStore::Claim job, Worker& worker)
 
 std::unique_ptr<Output> Spool::probe(const std::stop_token stop, Worker& worker) {
     try {
-        return open_output(worker.printer);
+        return open_output(*worker.printer);
     } catch (const std::system_error& e) {
         std::unique_lock lock(mutex);
         set_status(worker, PrinterStatus::offline, e.what());
@@ -303,7 +303,7 @@ std::optional<Spool::Outcome> Spool::try_print(const std::stop_token stop, Worke
         return std::nullopt;
     }
 
-    const auto& id = worker.printer.id;
+    const auto& id = worker.printer->id;
     std::optional<JobStore::Claim> job;
 
     {
@@ -364,7 +364,7 @@ void Spool::run(const std::stop_token stop, Worker& worker) {
             sleep_for(lock, stop, backoff);
             backoff = std::min(backoff * 2, max_backoff);
         } catch (const std::exception& e) {
-            std::cerr << worker.printer.id << ": " << e.what() << '\n';
+            std::cerr << worker.printer->id << ": " << e.what() << '\n';
             std::unique_lock lock(mutex);
             set_status(worker, PrinterStatus::error, "Spool database error. Retrying, check server logs.");
             sleep_for(lock, stop, retry_delay);
